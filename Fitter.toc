@@ -1,4 +1,4 @@
-﻿## Interface: 120105, 16001
+﻿## Interface: 120107, 16001
 ## Title: Fitter
 ## Notes: Expands the outfit system with mounts, pets, hunter pets, zones, titles, toys, hearthstones and emotes.
 ## Author: Travnar
