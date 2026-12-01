@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.14.0] - 2026-12-01
+
+### Added
+- Tutorial. A new Tutorial button in the Fitter options opens the outfit window and walks you through each Fitter slot, the Fitter tab, and the key bindings and macros. Close the window to end it.
+
+### Fixed
+- On World of Warcraft Forever, selecting a Fitter slot and then changing gear could jump to the real ranged weapon slot and open its item grid. The Fitter slot now stays selected.
+
 ## [2.13.0] - 2026-11-16
 
 ### Added
