@@ -116,6 +116,10 @@ ns.Constants.KNOWN_HEARTHSTONES = {
     {id = 281136, previewSpellVisualKitID = 276054, previewAnimationKitID = 2194,
         previewTransformDisplayID = 144616},
     {id = 281615, previewSpellVisualKitID = 277034, previewAnimationID = 878},
+    -- createsItemID: the toy only creates this bag item, which does the
+    -- teleport (spell 1315212, whose caster-start kit is previewed here).
+    {id = 284164, createsItemID = 284163,
+        previewSpellVisualKitID = 286273, previewAnimationID = 51},
 }
 
 -- Toys that can override the outfit Hearthstone while a modifier is held.

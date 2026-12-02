@@ -556,6 +556,7 @@ function UI_Transmog:InitializeLoadouts()
         GameTooltip:Show()
     end)
     shareButton:SetScript("OnLeave", GameTooltip_Hide)
+    s.outfitShareButton = shareButton
 
     local addLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     addLabel:SetPoint("TOPLEFT", parent, "TOPLEFT", 86, -551 - shift)

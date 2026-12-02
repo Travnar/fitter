@@ -53,6 +53,20 @@ T.test("random pick skips other races' and base-item hearthstones", function()
     T.eq(Body(w), "/use item:3003")
 end)
 
+T.test("a toy that creates a hearthstone item uses the item once it exists", function()
+    local w, Macro = Setup()
+    w.ns.Constants.KNOWN_HEARTHSTONES = {{id = 2001, createsItemID = 4001}}
+    w.activeOutfitID = 7
+    w:SetOutfit(7, {Hearthstones = {2001}})
+    Macro.UpdateHearthstone()
+    T.eq(Body(w), "#showtooltip\n/use item:2001")
+
+    w.itemCounts[4001] = 1
+    Macro.UpdateHearthstone()
+    T.eq(Body(w), "#showtooltip\n/use item:4001")
+    T.eq(Keybind(w), "/use item:4001")
+end)
+
 T.test("a selected hearthstone shows its tooltip and icon", function()
     local w, Macro = Setup()
     w.activeOutfitID = 7

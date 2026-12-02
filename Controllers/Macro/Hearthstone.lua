@@ -25,7 +25,24 @@ local function IsHearthstoneOnCooldown(itemID)
         and (startTime + duration) > GetTime()
 end
 
+-- Some toys only create a bag item that does the teleport. Use that item
+-- once it exists, so the toy is pressed only to create it.
+local function ResolveCreatedHearthstone(itemID)
+    for _, entry in ipairs(ns.Constants.KNOWN_HEARTHSTONES) do
+        if entry.id == itemID then
+            local createdID = entry.createsItemID
+            if createdID
+                and C_Item.GetItemCount(createdID, false, false, false) > 0 then
+                return createdID
+            end
+            break
+        end
+    end
+    return itemID
+end
+
 local function GetHearthstoneAction(itemID)
+    itemID = ResolveCreatedHearthstone(itemID)
     if IsAstralRecallFallbackEnabled()
         and IsHearthstoneOnCooldown(itemID) then
         return "Astral Recall"
@@ -167,7 +184,8 @@ local function ResolveHearthstoneMacro()
         -- Empty means random, but its presentation should
         -- remain stable across bag, cooldown, and outfit macro refreshes.
         icon = Macro.HEARTHSTONE_MACRO_ICON
-    elseif IsAstralRecallFallbackEnabled() and IsHearthstoneOnCooldown(itemID) then
+    elseif IsAstralRecallFallbackEnabled()
+        and IsHearthstoneOnCooldown(ResolveCreatedHearthstone(itemID)) then
         icon = GetAstralRecallIcon()
     elseif showTooltip then
         icon = itemIcon or 134400

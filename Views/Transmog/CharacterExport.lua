@@ -248,6 +248,7 @@ function UI_Transmog:InitializeCharacterExport(parent, y)
         row:SetPoint("TOPLEFT", parent, "TOPLEFT", 86, y - (index - 1) * ROW_SPACING)
         row:SetPoint("RIGHT", parent, "RIGHT", -70, 0)
         row:SetHeight(26)
+        if index == 1 then s.characterExportRow = row end
         local text = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         text:SetPoint("LEFT")
         text:SetText(L[info.label])
