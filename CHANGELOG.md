@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.15.0] - 2026-12-02
+
+### Added
+- Scarlet Hearthstone on World of Warcraft Forever can be chosen in the Hearthstones slot. Once the toy has created its hearthstone in your bags, Fitter's hearthstone action uses that item to teleport.
+
+### Changed
+- The tutorial now covers each page in more detail: choosing mounts, Ignore, Random and Disable, Search and Filter, pet filters and summon settings, condition types and zone filters, emote conditions and custom emotes, and on the Fitter tab, character configuration, mount conditionals, reset and share, and loadouts. Key bindings and macros are now the first step.
+
 ## [2.14.0] - 2026-12-01
 
 ### Added
