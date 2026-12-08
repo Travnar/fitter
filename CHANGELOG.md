@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.15.1] - 2026-12-08
+
+### Added
+- Wood-Cursed Hearthstone from Talebound in the Hearthstones slot, with its preview.
+- Hexed Tiny Tome from Talebound in the Toys slot.
+
 ## [2.15.0] - 2026-12-02
 
 ### Added
