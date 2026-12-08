@@ -218,6 +218,8 @@ ns.Constants.KNOWN_TOYS = {
     {id = 280822, previewSpellVisualKitID = 275771}, -- Nalorakk's Strength Charm
     {id = 280823, previewSpellVisualKitID = 275774}, -- Feathers of Akil'zon
     {id = 280825, previewSpellVisualKitID = 275794}, -- Rite of Jan'alai's Flame
+    -- Patch 12.1.7
+    {id = 288899, previewSpellVisualKitID = 287613}, -- Hexed Tiny Tome
 }
 
 -- Race:sex pairs (UnitRace raceID, UnitSex) that use previewAltSpellVisualKitID.

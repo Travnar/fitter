@@ -120,6 +120,14 @@ ns.Constants.KNOWN_HEARTHSTONES = {
     -- teleport (spell 1315212, whose caster-start kit is previewed here).
     {id = 284164, createsItemID = 284163,
         previewSpellVisualKitID = 286273, previewAnimationID = 51},
+    -- The book (positioned at the left hand, 0.35 below it) and the candle
+    -- summoning circle (1.5 yards ahead) use positioners in kit 284428.
+    {id = 288912, previewSpellVisualKitID = 284428, previewAnimationKitID = 38767,
+        previewEffectModels = {
+            {fileID = 7815446, x = 0.25, y = 0.3, z = 0.72, scale = 0.35,
+                yaw = -math.pi / 6, delay = 3.5},
+            {fileID = 1675684, x = 0.75, scale = 0.45, delay = 0.25},
+        }},
 }
 
 -- Toys that can override the outfit Hearthstone while a modifier is held.
