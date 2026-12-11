@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.15.2] - 2026-12-11
+
+### Fixed
+- With Use Druid Macro, Use Shaman Macro or Use Monk Macro on, the mount key could summon your outfit's mount while you were moving instead of changing form. While moving it now always changes form (Travel Form, Ghost Wolf or Zen Flight) and no longer shows the "can't do that while moving" error.
+- With Use Druid Macro on, druids who haven't learned Mount Form did nothing outdoors in zones without skyriding. They now change into Travel Form.
+
 ## [2.15.1] - 2026-12-08
 
 ### Added
