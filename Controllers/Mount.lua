@@ -325,6 +325,10 @@ function FitterMount(outfitIDOverride)
         return
     end
 
+    -- A summon can succeed while moving, which would stop the macro's form
+    -- cast from running.
+    if ns.IsClassMountMacroEnabled() and GetUnitSpeed("player") > 0 then return end
+
     local targetMountID = GetTargetPlayerMount()
     if targetMountID then
         C_MountJournal.SummonByID(targetMountID)

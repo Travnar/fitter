@@ -131,11 +131,17 @@ end
 
 function Macro.GetDruidMacroBody()
     if not ns.Features.DruidMountForm then return GetForeverDruidMacroBody() end
-    return "/stopmacro [flying,combat]\n"
+    local travel = SpellName(TRAVEL_FORM_SPELL_ID, "Travel Form")
+    local head = "/stopmacro [flying,combat]\n"
         .. "/run FitM()\n"
         .. "/cast [indoors,noform:2]" .. SpellName(CAT_FORM_SPELL_ID, "Cat Form") .. ";"
-        .. "[nocombat,outdoors,advflyable,noform:3][swimming,noform:3]"
-        .. SpellName(TRAVEL_FORM_SPELL_ID, "Travel Form") .. ";"
+    -- Mount Form comes from a tome, so without it Travel Form covers every
+    -- outdoor case.
+    if not IsPlayerSpell(MOUNT_FORM_SPELL_ID) then
+        return head .. "[swimming,noform:3][outdoors,noform:3]" .. travel
+    end
+    return head
+        .. "[nocombat,outdoors,advflyable,noform:3][swimming,noform:3]" .. travel .. ";"
         .. "[outdoors,noform:3]" .. SpellName(MOUNT_FORM_SPELL_ID, "Mount Form")
 end
 

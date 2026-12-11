@@ -9,8 +9,18 @@ local function Setup()
     return w, w.ns.Macro
 end
 
-T.test("druid body uses English spell names when the lookup fails", function()
+T.test("druid body casts Travel Form outdoors when Mount Form is not known", function()
     local _, Macro = Setup()
+    T.eq(Macro.GetDruidMacroBody(),
+        "/stopmacro [flying,combat]\n"
+        .. "/run FitM()\n"
+        .. "/cast [indoors,noform:2]Cat Form;"
+        .. "[swimming,noform:3][outdoors,noform:3]Travel Form")
+end)
+
+T.test("druid body uses English spell names when the lookup fails", function()
+    local w, Macro = Setup()
+    w.knownSpells[210053] = true
     T.eq(Macro.GetDruidMacroBody(),
         "/stopmacro [flying,combat]\n"
         .. "/run FitM()\n"
@@ -24,6 +34,7 @@ T.test("druid body uses the client's localized spell names", function()
     w.spells[768] = {name = "Forma felina"}
     w.spells[783] = {name = "Forma de viaje"}
     w.spells[210053] = {name = "Forma de montura"}
+    w.knownSpells[210053] = true
     local body = Macro.GetDruidMacroBody()
     T.contains(body, "[indoors,noform:2]Forma felina;")
     T.contains(body, "[swimming,noform:3]Forma de viaje;")
