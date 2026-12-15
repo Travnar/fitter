@@ -168,7 +168,7 @@ local function BuildSteps()
     })
     AddControl("emotesSlotFrame",
         function() return (s.emoteButtons or {})[1] end,
-        L["Emote Conditions"],
+        L["Emote Triggers"],
         L["Click an emote to choose when your character performs it, such as mounting, entering combat, eating, going AFK or equipping this outfit. Social and Biomes open more choices.\n\nRight-click an emote to set a favorite or preview its animation."])
     AddControl("emotesSlotFrame", "emoteAddButton",
         L["Custom Emotes"],
@@ -186,7 +186,7 @@ local function BuildSteps()
 
     Add({
         title = "Fitter",
-        text = L["The Fitter tab saves an outfit's choices as a loadout to reuse on other outfits, shares them in chat, and sets up mount conditionals."],
+        text = L["The Fitter tab saves an outfit's choices as a loadout to reuse on other outfits, shares them in chat, and sets up mount modifiers."],
         enter = ShowFitterTab,
         target = function()
             local wc = TransmogFrame.WardrobeCollection
@@ -199,8 +199,8 @@ local function BuildSteps()
         L["Character Configuration"],
         L["These rows copy all of this character's Fitter settings to another character, either as a string to copy and paste or as account macros the other character imports.\n\nReset Character Configuration clears the Fitter settings of every outfit on this character."])
     AddFitterTabControl("mountConditionalsDropdown",
-        L["Mount Conditionals"],
-        L["A mount conditional makes Fitter's mount action use an ability, toy or mount of your choice while a condition is met: holding Shift, Ctrl or Alt, falling, in combat, indoors or swimming.\n\nAdd one with the plus button. This dropdown lists your conditionals; choose one to remove it."])
+        L["Mount Modifiers"],
+        L["A mount modifier makes Fitter's mount action use an ability, toy or mount of your choice while a modifier is active: holding Shift, Ctrl or Alt, falling, in combat, indoors or swimming.\n\nAdd one with the plus button. This dropdown lists your mount modifiers; choose one to remove it."])
     AddFitterTabControl("outfitShareButton",
         L["Reset and Share"],
         L["Reset Outfit Configuration clears the selected outfit's Fitter settings.\n\nShare places a link in the chat box. Other Fitter users can click it to apply your configuration to one of their outfits."])

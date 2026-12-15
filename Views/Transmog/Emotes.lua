@@ -436,7 +436,7 @@ function UI_Transmog:InitializeEmotesView()
             end
             if #assignments > 0 then
                 GameTooltip:AddLine(" ")
-                GameTooltip:AddLine(L["Conditions:"], 0.7, 0.7, 0.7)
+                GameTooltip:AddLine(L["Triggers:"], 0.7, 0.7, 0.7)
                 for _, label in ipairs(assignments) do
                     GameTooltip:AddLine(label, 1, 0.82, 0)
                 end

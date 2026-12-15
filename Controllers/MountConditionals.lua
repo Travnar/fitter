@@ -464,7 +464,7 @@ end
 function Conditionals.Add(scope, conditionKey, entry)
     local condition = CONDITION_BY_KEY[conditionKey]
     if not condition or not entry then
-        return false, "Choose a condition and an ability or item."
+        return false, "Choose a modifier and an ability or item."
     end
     if entry.kind == "ground" and not condition.check then
         return false, "Ground Mount can only be used with Shift, Ctrl or Alt."
@@ -472,7 +472,7 @@ function Conditionals.Add(scope, conditionKey, entry)
     local list = Conditionals.GetList(scope)
     for _, existing in ipairs(list) do
         if existing.condition == conditionKey then
-            return false, "That condition already has an ability or item."
+            return false, "That modifier already has an ability or item."
         end
     end
 
@@ -485,7 +485,7 @@ function Conditionals.Add(scope, conditionKey, entry)
     }
     if #Conditionals.GetMacroLines() > MAX_MACRO_LINES_LENGTH then
         list[#list] = nil
-        return false, "Too many conditionals to fit in the mount macro."
+        return false, "Too many mount modifiers to fit in the mount macro."
     end
 
     Conditionals.Refresh()

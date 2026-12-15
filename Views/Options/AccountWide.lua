@@ -241,7 +241,7 @@ function UI_Options:InitializeAccountWide(frame, xOffset, yStart, onHeightChange
 
     local addConditionLabel = addConditionRow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     addConditionLabel:SetPoint("LEFT", addConditionRow, "LEFT", 0, 0)
-    addConditionLabel:SetText(L["Add an Account Condition"])
+    addConditionLabel:SetText(L["Add an Account Wide Mount Modifier"])
 
     local addConditionButton = ns.MountConditionalsUI.CreateAddButton(
         addConditionRow, "account", OnConditionalsChanged)
@@ -254,7 +254,7 @@ function UI_Options:InitializeAccountWide(frame, xOffset, yStart, onHeightChange
 
     local currentConditionsLabel = currentConditionsRow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     currentConditionsLabel:SetPoint("LEFT", currentConditionsRow, "LEFT", 0, 0)
-    currentConditionsLabel:SetText(L["Current Account Conditionals"])
+    currentConditionsLabel:SetText(L["Account Wide Mount Modifiers"])
 
     conditionalsDropdown = ns.MountConditionalsUI.CreateListDropdown(
         currentConditionsRow, "account", 220, OnConditionalsChanged)

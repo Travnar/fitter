@@ -159,7 +159,7 @@ local function CreateConditionalPopup()
 
     local conditionLabel = popup:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     conditionLabel:SetPoint("TOPLEFT", 30, -72)
-    conditionLabel:SetText(L["Condition"])
+    conditionLabel:SetText(L["Modifier"])
 
     local condition = CreateFrame("DropdownButton", nil, popup,
         "WowStyle1DropdownTemplate")
@@ -261,7 +261,7 @@ local function CreateConditionalPopup()
     add:SetText(L["Add"])
     add:SetScript("OnClick", function()
         if not condition.value then
-            UIErrorsFrame:AddMessage(L["Choose a condition."], 1, 0.2, 0.2)
+            UIErrorsFrame:AddMessage(L["Choose a modifier."], 1, 0.2, 0.2)
             return
         end
         local picked = popup.pickedEntry
@@ -304,10 +304,10 @@ function ConditionalsUI.ShowAddPopup(scope, onChanged)
     local popup = CreateConditionalPopup()
     popup.scope = scope
     popup.onChanged = onChanged
-    popup:SetTitle(scope == "account" and L["Add an Account Wide Condition"]
-        or L["Add a Character Condition"])
+    popup:SetTitle(scope == "account" and L["Add an Account Wide Mount Modifier"]
+        or L["Add a Character Mount Modifier"])
     popup.condition.value = nil
-    popup.condition:OverrideText(L["Select a condition"])
+    popup.condition:OverrideText(L["Select a modifier"])
     SetPopupType(popup, TYPES[1])
     popup.abilityEdit:SetText("")
     popup.pickedEntry = nil
@@ -323,7 +323,7 @@ function ConditionalsUI.HidePopup(scope)
 end
 
 StaticPopupDialogs["FITTER_REMOVE_MOUNT_CONDITIONAL"] = {
-    text = L["Remove the conditional |cffffd200%s|r?"],
+    text = L["Remove the mount modifier |cffffd200%s|r?"],
     button1 = L["Remove"],
     button2 = L["Cancel"],
     OnAccept = function(_, data)
@@ -365,12 +365,12 @@ function ConditionalsUI.CreateAddButton(parent, scope, onChanged)
     end)
     add:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(scope == "account" and L["Add an Account Wide Condition"]
-            or L["Add a Character Condition"])
-        GameTooltip:AddLine(L["Use an ability, toy or mount instead of the normal mount when the mount macro or key binding is used while a condition is met."],
+        GameTooltip:SetText(scope == "account" and L["Add an Account Wide Mount Modifier"]
+            or L["Add a Character Mount Modifier"])
+        GameTooltip:AddLine(L["Use an ability, toy or mount instead of the normal mount when the mount macro or key binding is used while a modifier is active."],
             1, 1, 1, true)
         if scope == "account" then
-            GameTooltip:AddLine(L["Applies to every character. A character's own conditional for the same condition takes priority, and abilities or toys a character does not have are skipped."],
+            GameTooltip:AddLine(L["Applies to every character. A character's own mount modifier for the same modifier takes priority, and abilities or toys a character does not have are skipped."],
                 1, 0.82, 0, true)
         end
         GameTooltip:AddLine(L["Falling only applies to the key binding, and only out of combat."],
@@ -389,12 +389,12 @@ function ConditionalsUI.CreateListDropdown(parent, scope, width, onChanged)
     dropdown:SetSize(width, 30)
     function dropdown:RefreshText()
         local empty = #Conditionals.GetList(scope) == 0
-        self:OverrideText(empty and L["None"] or L["Manage Conditionals"])
+        self:OverrideText(empty and L["None"] or L["Manage Mount Modifiers"])
     end
     dropdown:SetupMenu(function(_, root)
         local list = Conditionals.GetList(scope)
         if #list == 0 then
-            root:CreateTitle(L["No conditionals added"])
+            root:CreateTitle(L["No mount modifiers added"])
             return
         end
         for _, entry in ipairs(list) do
@@ -427,14 +427,14 @@ function UI_Transmog:InitializeMountConditionals(parent)
 
     local addLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     addLabel:SetPoint("TOPLEFT", parent, "TOPLEFT", 86, -348)
-    addLabel:SetText(L["Add a Character Condition"])
+    addLabel:SetText(L["Add a Character Mount Modifier"])
 
     local add = ConditionalsUI.CreateAddButton(parent, "character", OnChanged)
     add:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -70, -339)
 
     local currentLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     currentLabel:SetPoint("TOPLEFT", parent, "TOPLEFT", 86, -385)
-    currentLabel:SetText(L["Current Character Conditionals"])
+    currentLabel:SetText(L["Character Mount Modifiers"])
 
     local dropdown = ConditionalsUI.CreateListDropdown(parent, "character", 220, OnChanged)
     dropdown:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -70, -376)
