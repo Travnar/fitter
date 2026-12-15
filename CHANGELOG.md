@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.15.3] - 2026-12-15
+
+### Changed
+- "Condition" no longer names three different things. Emote conditions are now Triggers (the emote tooltip shows "Triggers:"), mount conditionals are now Mount Modifiers, and the hearthstone Shift, Ctrl and Alt Condition settings are now Shift, Ctrl and Alt Modifier. The Conditions slot keeps its name. Your existing setups are unchanged.
+
 ## [2.15.2] - 2026-12-11
 
 ### Fixed
