@@ -82,3 +82,22 @@ T.test("no offer while the Fitter tab is hidden", function()
     T.eq(#w.tips, tips)
     T.falsy(w.env.FitterSaved.TutorialOffered, "still to offer")
 end)
+
+T.test("the offer finds the Fitter tab through the window's tab bar", function()
+    local w = Setup()
+    local wc = w.env.TransmogFrame.WardrobeCollection
+    wc.GetTabButton = nil
+    wc.TabHeaders = {GetTabButton = function(_, id) return id == 4 and w.tab or nil end}
+    w.ns.UI_Transmog:PrepareTutorialOffer()
+    w:OpenWindow()
+    T.eq(w.tips[#w.tips].region, w.tab)
+end)
+
+T.test("no tab button to point at means no offer and no error", function()
+    local w = Setup()
+    w.env.TransmogFrame.WardrobeCollection.GetTabButton = nil
+    w.ns.UI_Transmog:PrepareTutorialOffer()
+    local tips = #w.tips
+    w:OpenWindow()
+    T.eq(#w.tips, tips)
+end)

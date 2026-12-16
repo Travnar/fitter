@@ -11,6 +11,16 @@ local function Shown(frame)
     return frame and frame:IsShown() and frame or nil
 end
 
+-- The Fitter tab's button, from the window's tab bar or the window itself.
+local function GetFitterTabButton()
+    local wc = TransmogFrame.WardrobeCollection
+    local tabID = wc.fitterAdditionalTabID
+    if not tabID then return nil end
+    for _, tabs in ipairs({wc.TabHeaders or false, wc}) do
+        if tabs and tabs.GetTabButton then return tabs:GetTabButton(tabID) end
+    end
+end
+
 local function ShowFitterTab()
     local wc = TransmogFrame.WardrobeCollection
     if wc.fitterAdditionalTabID
@@ -188,11 +198,7 @@ local function BuildSteps()
         title = "Fitter",
         text = L["The Fitter tab saves an outfit's choices as a loadout to reuse on other outfits, shares them in chat, and sets up mount modifiers."],
         enter = ShowFitterTab,
-        target = function()
-            local wc = TransmogFrame.WardrobeCollection
-            return wc.GetTabButton and wc.fitterAdditionalTabID
-                and wc:GetTabButton(wc.fitterAdditionalTabID) or s.additionalFrame
-        end,
+        target = function() return GetFitterTabButton() or s.additionalFrame end,
         point = Point.TopEdgeCenter,
     })
     AddFitterTabControl("characterExportRow",
@@ -346,8 +352,7 @@ end
 
 function UI_Transmog:OfferTutorial()
     if FitterSaved.TutorialOffered or tour then return end
-    local wc = TransmogFrame.WardrobeCollection
-    local tab = wc.fitterAdditionalTabID and wc:GetTabButton(wc.fitterAdditionalTabID)
+    local tab = GetFitterTabButton()
     if not (tab and tab:IsVisible()) then return end
     FitterSaved.TutorialOffered = true
     HelpTip:Show(UIParent, {
