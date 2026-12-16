@@ -309,6 +309,12 @@ local strings = {
     "Clears the hearthstone selection of outfits that have only the default Hearthstone selected.",
     "Emote Cooldown",
     "The shortest time between two emotes Fitter performs for you, in seconds.",
+    "Commands:",
+    "open or close the outfit window",
+    "open Fitter's settings",
+    "take a tour of the outfit window",
+    "list these commands",
+    "Right-click to open the settings.",
 }
 
 for _, text in ipairs(strings) do

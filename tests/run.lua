@@ -28,6 +28,7 @@ local TEST_FILES = {
     "combat_test",
     "loadouts_test",
     "options_test",
+    "commands_test",
 }
 
 for _, name in ipairs(TEST_FILES) do
