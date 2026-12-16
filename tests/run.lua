@@ -30,6 +30,8 @@ local TEST_FILES = {
     "options_test",
     "commands_test",
     "tutorial_test",
+    "paged_shared_test",
+    "off_vendor_test",
 }
 
 for _, name in ipairs(TEST_FILES) do

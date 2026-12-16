@@ -76,16 +76,30 @@ local function RefreshSlots()
     end
 end
 
+-- Takes the place of the outfit controls hidden off-vendor.
+local function CreateNote()
+    local collection = TransmogFrame.OutfitCollection
+    if not collection then return end
+    local note = collection:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    note:SetPoint("BOTTOMLEFT", collection, "BOTTOMLEFT", 12, 16)
+    note:SetPoint("BOTTOMRIGHT", collection, "BOTTOMRIGHT", -12, 16)
+    note:SetText(L["Gear slots can only be changed at a transmogrifier."])
+    note:Hide()
+    s.offVendorNote = note
+end
+
 local function SetOffVendor(offVendor)
     s.offVendor = offVendor == true
     RefreshTabs()
     RefreshOutfitControls()
     RefreshSlots()
+    if s.offVendorNote then s.offVendorNote:SetShown(s.offVendor) end
 end
 
 function UI_Transmog:InitializeOffVendorMode()
     if s.offVendorInitialized or not TransmogFrame then return end
     s.offVendorInitialized = true
+    CreateNote()
 
     local wc = TransmogFrame.WardrobeCollection
     hooksecurefunc(wc, "UpdateTabs", function()

@@ -455,6 +455,7 @@ function UI_Transmog:InitializeEmotesView()
         self._PagedShared.CreateNavButtons(s.emotesFrame,
             function() UI_Transmog:EmotePagePrev() end,
             function() UI_Transmog:EmotePageNext() end)
+    s.emoteNoResults = self._PagedShared.CreateNoResultsText(s.emotesFrame)
     self:RefreshEmoteList()
 end
 
@@ -500,6 +501,7 @@ function UI_Transmog:RefreshEmoteList()
         return (a.name or ""):lower() < (b.name or ""):lower()
     end)
     s.emoteTotalPages = math.max(1, math.ceil(#s.emotePagedItems / PAGE_SIZE))
+    self._PagedShared.ShowNoResults(s.emoteNoResults, #s.emotePagedItems)
     s.emoteCurrentPage = math.min(s.emoteCurrentPage or 1, s.emoteTotalPages)
     self:UpdateEmotePageDisplay()
 end

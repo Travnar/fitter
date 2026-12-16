@@ -298,6 +298,7 @@ function UI_Transmog:RefreshZonesList()
         s.zonePagedItems, mode.idField,
         FitterSaved and FitterSaved[mode.favoritesKey] or {})
     s.zoneTotalPages = math.max(1, math.ceil(#s.zonePagedItems / PAGE_SIZE))
+    self._PagedShared.ShowNoResults(s.zoneNoResults, #s.zonePagedItems)
     s.zoneCurrentPage = math.min(s.zoneCurrentPage or 1, s.zoneTotalPages)
 
     local start = (s.zoneCurrentPage - 1) * PAGE_SIZE
@@ -532,6 +533,7 @@ function UI_Transmog:InitializeZoneSection()
         self._PagedShared.CreateNavButtons(s.zonesFrame,
             function() self:ZonePagePrev() end,
             function() self:ZonePageNext() end)
+    s.zoneNoResults = self._PagedShared.CreateNoResultsText(s.zonesFrame)
 end
 
 function UI_Transmog:ZonePagePrev()

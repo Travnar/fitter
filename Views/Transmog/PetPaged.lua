@@ -381,6 +381,7 @@ function UI_Transmog:InitializePetPaged()
         s.petFrame,
         function() UI_Transmog:PetPagePrev() end,
         function() UI_Transmog:PetPageNext() end)
+    s.petNoResults = UI_Transmog._PagedShared.CreateNoResultsText(s.petFrame)
 
     -- Created here, not lazily on first refresh: creating frames while
     -- TransmogFrame is open taints gamepad SmartNavigation (see

@@ -455,6 +455,7 @@ function UI_Transmog:InitializeToyPaged()
         UI_Transmog._PagedShared.CreateNavButtons(s.toyFrame,
             function() UI_Transmog:ToyPagePrev() end,
             function() UI_Transmog:ToyPageNext() end)
+    s.toyNoResults = UI_Transmog._PagedShared.CreateNoResultsText(s.toyFrame)
 end
 
 function UI_Transmog:ShowToyPaged()
@@ -474,6 +475,7 @@ function UI_Transmog:RefreshToyList()
     local retry
     s.toyPagedItems, retry = self:PopulateToyList()
     s.toyTotalPages = math.max(1, math.ceil(#s.toyPagedItems / PAGE_SIZE))
+    UI_Transmog._PagedShared.ShowNoResults(s.toyNoResults, #s.toyPagedItems, false, retry)
     s.toyCurrentPage = math.min(s.toyCurrentPage, s.toyTotalPages)
     self:UpdateToyPageDisplay()
     if retry and not s.toyRetryPending then

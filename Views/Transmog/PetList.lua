@@ -111,7 +111,8 @@ function UI_Transmog:RefreshPetPaged()
     s.petTotalPages =
         UI_Transmog._PagedShared.GetSpecialCardTotalPages(
             #s.petPagedPets, s.petShowDisabledCard)
-    
+    UI_Transmog._PagedShared.ShowNoResults(
+        s.petNoResults, #s.petPagedPets, s.petShowDisabledCard)
 
     if ns.Settings.GetOutfitData(outfitID) then
         local pets = ns.Settings.GetOutfitData(outfitID).Pets or {}

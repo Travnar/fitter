@@ -276,6 +276,7 @@ function Controller:Initialize()
     self:State("PageText", page)
     self:State("PrevButton", previous)
     self:State("NextButton", nextButton)
+    self:State("NoResults", UI_Transmog._PagedShared.CreateNoResultsText(frame))
 end
 
 function Controller:Show()
@@ -317,6 +318,7 @@ function Controller:Refresh()
     self:State("ShowDisabledCard", showCard)
     self:State("TotalPages",
         UI_Transmog._PagedShared.GetSpecialCardTotalPages(#mounts, showCard))
+    UI_Transmog._PagedShared.ShowNoResults(self:State("NoResults"), #mounts, showCard)
     local outfitID = UI_Transmog:GetViewedOutfitID()
     local data = ns.Settings.GetOutfitData(outfitID)
     local selected = data and data[self.category] or {}

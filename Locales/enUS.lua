@@ -316,6 +316,8 @@ local strings = {
     "list these commands",
     "Right-click to open the settings.",
     "New to Fitter? Take a quick tour of what it adds to your outfits.\n\nYou can also start it later with /fitter tutorial.",
+    "No results",
+    "Gear slots can only be changed at a transmogrifier.",
 }
 
 for _, text in ipairs(strings) do

@@ -226,6 +226,7 @@ function UI_Transmog:InitializeHearthstonePaged()
         UI_Transmog._PagedShared.CreateNavButtons(s.hearthstoneFrame,
             function() UI_Transmog:HearthstonePagePrev() end,
             function() UI_Transmog:HearthstonePageNext() end)
+    s.hearthstoneNoResults = UI_Transmog._PagedShared.CreateNoResultsText(s.hearthstoneFrame)
 end
 
 function UI_Transmog:ShowHearthstonePaged()
@@ -241,6 +242,8 @@ function UI_Transmog:RefreshHearthstoneList()
     local retry
     s.hearthstonePagedItems, retry = self:PopulateHearthstoneList()
     s.hearthstoneTotalPages = math.max(1, math.ceil(#s.hearthstonePagedItems / PAGE_SIZE))
+    UI_Transmog._PagedShared.ShowNoResults(
+        s.hearthstoneNoResults, #s.hearthstonePagedItems, false, retry)
     s.hearthstoneCurrentPage = math.min(s.hearthstoneCurrentPage, s.hearthstoneTotalPages)
     self:UpdateHearthstonePageDisplay()
     if retry and not s.hearthstoneRetryPending then

@@ -471,6 +471,22 @@ local function CreateNavButtons(parentFrame, onPrev, onNext)
     return pageText, prevButton, nextButton
 end
 
+-- A line in the middle of a page for when it has nothing to list.
+local function CreateNoResultsText(parentFrame)
+    local text = parentFrame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    text:SetPoint("CENTER", parentFrame, "CENTER", 0, 0)
+    text:SetText(L["No results"])
+    text:Hide()
+    return text
+end
+
+-- pending: the list is still waiting for item data and will be refreshed.
+-- text is nil when a list refreshes before its page is built.
+local function ShowNoResults(text, itemCount, specialCardShown, pending)
+    if not text then return end
+    text:SetShown(itemCount == 0 and not specialCardShown and not pending)
+end
+
 
 -- Opens the standard Blizzard context menu for a mount card.  Standard menu
 -- buttons use white text and the same gold hover highlight as the Hearthstone
@@ -518,6 +534,8 @@ UI_Transmog._PagedShared = {
     AddSelectedCheckbox = AddSelectedCheckbox,
     AddCheckboxFilterSubmenu = AddCheckboxFilterSubmenu,
     CreateNavButtons = CreateNavButtons,
+    CreateNoResultsText = CreateNoResultsText,
+    ShowNoResults = ShowNoResults,
     CreateFavoriteStar = CreateFavoriteStar,
     CreateNoSelectionCard = CreateNoSelectionCard,
     DoesSpecialCardMatchSearch = DoesSpecialCardMatchSearch,

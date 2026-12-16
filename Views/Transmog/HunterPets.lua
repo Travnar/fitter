@@ -264,6 +264,7 @@ function UI_Transmog:InitializeHunterPets()
             s.hunterPetFrame,
             function() UI_Transmog:HunterPetPagePrev() end,
             function() UI_Transmog:HunterPetPageNext() end)
+    s.hunterPetNoResults = UI_Transmog._PagedShared.CreateNoResultsText(s.hunterPetFrame)
 end
 
 function UI_Transmog:RefreshHunterPets()
@@ -313,6 +314,7 @@ function UI_Transmog:RefreshHunterPets()
     s.hunterPetShowDisableCard = showDisableCard
     s.hunterPetTotalPages = UI_Transmog._PagedShared.GetSpecialCardTotalPages(
         #pets, showDisableCard)
+    UI_Transmog._PagedShared.ShowNoResults(s.hunterPetNoResults, #pets, showDisableCard)
     s.hunterPetCurrentPage = math.min(
         s.hunterPetCurrentPage or 1, s.hunterPetTotalPages)
     local start = UI_Transmog._PagedShared.GetSpecialCardPageStart(
