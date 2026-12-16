@@ -12,6 +12,7 @@ local T = require("harness")
 T.root = root
 
 local TEST_FILES = {
+    "load_test",
     "macro_core_test",
     "mount_conditionals_test",
     "mount_macro_test",
