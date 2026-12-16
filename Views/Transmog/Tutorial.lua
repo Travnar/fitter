@@ -305,7 +305,7 @@ function UI_Transmog:StopTutorial()
     tour = nil
 end
 
-local OFFER_TEXT = L["New to Fitter? Take a quick tour of what it adds to your outfits.\n\nYou can also start it later with /fitter tutorial."]
+local OFFER_TEXT = L["New to Fitter? Type /fitter tutorial for a quick tour of what it adds to your outfits, or start it from Fitter's settings."]
 
 local function HideOffer()
     HelpTip:Hide(UIParent, OFFER_TEXT)
@@ -348,6 +348,7 @@ function UI_Transmog:PrepareTutorialOffer()
     TransmogFrame:HookScript("OnShow", function()
         C_Timer.After(0, function() UI_Transmog:OfferTutorial() end)
     end)
+    TransmogFrame:HookScript("OnHide", HideOffer)
 end
 
 function UI_Transmog:OfferTutorial()
@@ -357,12 +358,8 @@ function UI_Transmog:OfferTutorial()
     FitterSaved.TutorialOffered = true
     HelpTip:Show(UIParent, {
         text = OFFER_TEXT,
-        buttonStyle = HelpTip.ButtonStyle.Next,
+        buttonStyle = HelpTip.ButtonStyle.Close,
         targetPoint = HelpTip.Point.TopEdgeCenter,
         autoEdgeFlipping = true,
-        onAcknowledgeCallback = function()
-            -- Wait for HelpTip to release this tip so the tour reuses its frame.
-            C_Timer.After(0, function() UI_Transmog:StartTutorial() end)
-        end,
     }, tab)
 end

@@ -315,7 +315,7 @@ local strings = {
     "take a tour of the outfit window",
     "list these commands",
     "Right-click to open the settings.",
-    "New to Fitter? Take a quick tour of what it adds to your outfits.\n\nYou can also start it later with /fitter tutorial.",
+    "New to Fitter? Type /fitter tutorial for a quick tour of what it adds to your outfits, or start it from Fitter's settings.",
     "No results",
     "Gear slots can only be changed at a transmogrifier.",
 }
