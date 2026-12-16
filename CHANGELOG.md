@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.15.4] - 2026-12-16
+
+### Added
+- Wild Holly, the Feast of Winter Veil toy, in the Toys slot.
+
 ## [2.15.3] - 2026-12-15
 
 ### Changed
