@@ -13,18 +13,6 @@ function Title.GetSlashArg(titleID)
     return cleaned
 end
 
-local titleButton = CreateFrame("Button", "FitterTitleButton", UIParent, "SecureActionButtonTemplate")
-titleButton:SetSize(1, 1)
-titleButton:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -100, 100)
-titleButton:SetAlpha(0)
-titleButton:RegisterForClicks("AnyUp", "AnyDown")
-titleButton:SetAttribute("type", "macro")
-titleButton:SetAttribute("macrotext", "")
-titleButton:SetScript("PostClick", function(self)
-    self:SetAttribute("macrotext", "")
-end)
-Title.button = titleButton
-
 function Title.Apply(outfitIDOverride)
     if InCombatLockdown() then return end
     if not C_TransmogOutfitInfo or not FitterCharacterSaved then return end
