@@ -70,6 +70,7 @@ Controllers\Core.lua
 
 # Transmog UI (uses everything above).
 Views\Transmog\Transmog.lua
+Views\Transmog\Pages.lua
 Views\Transmog\Loadouts.lua
 Views\Transmog\CharacterExport.lua
 Views\Transmog\FishingPole.lua

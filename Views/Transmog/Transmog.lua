@@ -51,26 +51,6 @@ function UI_Transmog:SetToyFrameShown(shown)
     return true
 end
 
-local PAGE_FRAME_KEYS = {
-    "flyingFrame", "groundFrame", "aquaticFrame", "petFrame", "hunterPetFrame",
-    "hearthstoneFrame", "toyFrame", "zonesFrame", "emotesFrame",
-}
-
--- Hides the Fitter pages shown in place of the items list, except keep. The
--- Fitter tab's own frame belongs to the tab system and is not one of them.
-function UI_Transmog:HidePages(keep)
-    for _, key in ipairs(PAGE_FRAME_KEYS) do
-        local frame = s[key]
-        if frame and frame ~= keep then
-            if key == "toyFrame" then
-                self:SetToyFrameShown(false)
-            else
-                frame:Hide()
-            end
-        end
-    end
-end
-
 function UI_Transmog:HideEmoteCreatePopup()
     if s.emoteCreatePopup then
         s.emoteCreatePopup:Hide()
@@ -278,172 +258,7 @@ function UI_Transmog:Initialize()
     s.additionalFrame:SetAllPoints(true)
     s.additionalFrame:Hide()
 
-    s.zonesFrame = CreateFrame("Frame", "FitterZonesFrame",
-        TransmogFrame.WardrobeCollection.TabContent)
-    s.zonesFrame:SetAllPoints(true)
-    s.zonesFrame:Hide()
-    s.zonesFrame:EnableMouseWheel(true)
-    s.zonesFrame:SetScript("OnMouseWheel", function(_, delta)
-        if delta > 0 then
-            UI_Transmog:ZonePagePrev()
-        else
-            UI_Transmog:ZonePageNext()
-        end
-    end)
-    s.zonesFrame:SetScript("OnShow", function()
-        s.fitterPagedWasViewed = true
-        if not s.zonesViewInitialized then
-            self:InitializeZonesView()
-            s.zonesViewInitialized = true
-        end
-        self:RefreshZonesList()
-    end)
-
-    s.emotesFrame = CreateFrame("Frame", "FitterEmotesFrame",
-        TransmogFrame.WardrobeCollection.TabContent)
-    s.emotesFrame:SetAllPoints(true)
-    s.emotesFrame:Hide()
-    s.emotesFrame:EnableMouseWheel(true)
-    s.emotesFrame:SetScript("OnMouseWheel", function(_, delta)
-        if delta > 0 then
-            UI_Transmog:EmotePagePrev()
-        else
-            UI_Transmog:EmotePageNext()
-        end
-    end)
-    s.emotesFrame:SetScript("OnShow", function()
-        s.fitterPagedWasViewed = true
-        if not s.emotesViewInitialized then
-            self:InitializeEmotesView()
-            s.emotesViewInitialized = true
-        end
-        self:RefreshEmoteRows()
-    end)
-    s.emotesFrame:SetScript("OnHide", function()
-        UI_Transmog:HideEmoteCreatePopup()
-    end)
-    
-    s.flyingFrame = CreateFrame("Frame", "FitterFlyingFrame", TransmogFrame.WardrobeCollection.TabContent)
-    s.flyingFrame:SetAllPoints(true)
-    s.flyingFrame:Hide()
-    s.flyingFrame:EnableMouseWheel(true)
-    s.flyingFrame:SetScript("OnMouseWheel", function(_, delta)
-        if delta > 0 then
-            UI_Transmog:FlyingPagePrev()
-        else
-            UI_Transmog:FlyingPageNext()
-        end
-    end)
-    s.flyingFrame:SetScript("OnShow", function()
-        s.fitterPagedWasViewed = true
-        if not s.flyingPagedInitialized then
-            self:InitializeFlyingPaged()
-            s.flyingPagedInitialized = true
-        end
-    end)
-    
-    s.groundFrame = CreateFrame("Frame", "FitterGroundFrame", TransmogFrame.WardrobeCollection.TabContent)
-    s.groundFrame:SetAllPoints(true)
-    s.groundFrame:Hide()
-    s.groundFrame:EnableMouseWheel(true)
-    s.groundFrame:SetScript("OnMouseWheel", function(_, delta)
-        if delta > 0 then
-            UI_Transmog:GroundPagePrev()
-        else
-            UI_Transmog:GroundPageNext()
-        end
-    end)
-    s.groundFrame:SetScript("OnShow", function()
-        s.fitterPagedWasViewed = true
-        if not s.groundPagedInitialized then
-            self:InitializeGroundPaged()
-            s.groundPagedInitialized = true
-        end
-    end)
-    
-    s.aquaticFrame = CreateFrame("Frame", "FitterAquaticFrame", TransmogFrame.WardrobeCollection.TabContent)
-    s.aquaticFrame:SetAllPoints(true)
-    s.aquaticFrame:Hide()
-    s.aquaticFrame:EnableMouseWheel(true)
-    s.aquaticFrame:SetScript("OnMouseWheel", function(_, delta)
-        if delta > 0 then
-            UI_Transmog:AquaticPagePrev()
-        else
-            UI_Transmog:AquaticPageNext()
-        end
-    end)
-    s.aquaticFrame:SetScript("OnShow", function()
-        s.fitterPagedWasViewed = true
-        if not s.aquaticPagedInitialized then
-            self:InitializeAquaticPaged()
-            s.aquaticPagedInitialized = true
-        end
-    end)
-    
-    s.petFrame = CreateFrame("Frame", "FitterPetFrame", TransmogFrame.WardrobeCollection.TabContent)
-    s.petFrame:SetAllPoints(true)
-    s.petFrame:Hide()
-    s.petFrame:EnableMouseWheel(true)
-    s.petFrame:SetScript("OnMouseWheel", function(_, delta)
-        if delta > 0 then
-            UI_Transmog:PetPagePrev()
-        else
-            UI_Transmog:PetPageNext()
-        end
-    end)
-    s.petFrame:SetScript("OnShow", function()
-        s.fitterPagedWasViewed = true
-        if not s.petPagedInitialized then
-            self:InitializePetPaged()
-            s.petPagedInitialized = true
-        end
-    end)
-
-    if ns.HunterPet and ns.HunterPet.IsAvailable() then
-        s.hunterPetFrame = CreateFrame("Frame", "FitterHunterPetFrame",
-            TransmogFrame.WardrobeCollection.TabContent)
-        s.hunterPetFrame:SetAllPoints(true)
-        s.hunterPetFrame:Hide()
-        s.hunterPetFrame:EnableMouseWheel(true)
-        s.hunterPetFrame:SetScript("OnMouseWheel", function(_, delta)
-            if delta > 0 then
-                UI_Transmog:HunterPetPagePrev()
-            else
-                UI_Transmog:HunterPetPageNext()
-            end
-        end)
-        s.hunterPetFrame:SetScript("OnShow", function()
-            s.fitterPagedWasViewed = true
-            if not s.hunterPetInitialized then
-                self:InitializeHunterPets()
-                s.hunterPetInitialized = true
-            end
-            self:RefreshHunterPets()
-        end)
-    end
-
-    local function CreateItemPagedFrame(name, pagePrev, pageNext, initialize, initializedField)
-        local frame = CreateFrame("Frame", name, TransmogFrame.WardrobeCollection.TabContent)
-        frame:SetAllPoints(true)
-        frame:Hide()
-        frame:EnableMouseWheel(true)
-        frame:SetScript("OnMouseWheel", function(_, delta)
-            if delta > 0 then pagePrev(UI_Transmog) else pageNext(UI_Transmog) end
-        end)
-        frame:SetScript("OnShow", function()
-            s.fitterPagedWasViewed = true
-            if not s[initializedField] then
-                s[initializedField] = initialize(UI_Transmog) ~= false
-            end
-        end)
-        return frame
-    end
-    s.hearthstoneFrame = CreateItemPagedFrame("FitterHearthstoneFrame",
-        UI_Transmog.HearthstonePagePrev, UI_Transmog.HearthstonePageNext,
-        UI_Transmog.InitializeHearthstonePaged, "hearthstonePagedInitialized")
-    s.toyFrame = CreateItemPagedFrame("FitterToyFrame",
-        UI_Transmog.ToyPagePrev, UI_Transmog.ToyPageNext,
-        UI_Transmog.InitializeToyPaged, "toyPagedInitialized")
+    self:CreatePages()
 
     -- Toy entries own secure action overlays and therefore cannot be created
     -- or configured once combat lockdown begins.  Prepare the lazy page while
@@ -578,45 +393,11 @@ function UI_Transmog:Initialize()
     end)
 end
 
--- Build every page's frames up front rather than on first view.  Pages that
--- create frames while TransmogFrame is open taint gamepad SmartNavigation
--- (see _CreateDetachedFrame); Initialize runs before the panel is first
--- shown, so frames created here are safe.  OnShow handlers still refresh.
-function UI_Transmog:PrebuildPages()
-    local function Build(method, flag)
-        if s[flag] or type(self[method]) ~= "function" then return end
-        s[flag] = self[method](self) ~= false
-    end
-    Build("InitializeAdditionalTab", "additionalTabInitialized")
-    Build("InitializeZonesView", "zonesViewInitialized")
-    Build("InitializeEmotesView", "emotesViewInitialized")
-    if ns.Features.FlyingMounts then
-        Build("InitializeFlyingPaged", "flyingPagedInitialized")
-    end
-    Build("InitializeGroundPaged", "groundPagedInitialized")
-    if ns.Features.AquaticMounts then
-        Build("InitializeAquaticPaged", "aquaticPagedInitialized")
-    end
-    Build("InitializePetPaged", "petPagedInitialized")
-    if s.hunterPetFrame then
-        Build("InitializeHunterPets", "hunterPetInitialized")
-    end
-    Build("InitializeHearthstonePaged", "hearthstonePagedInitialized")
-    Build("InitializeToyPaged", "toyPagedInitialized")
-end
 
 function UI_Transmog:RefreshFeatureVisibility()
     if s.zonesViewInitialized then
         if s.zonesSearchBox then s.zonesSearchBox:Show() end
         if s.zonesFilterDropdown then s.zonesFilterDropdown:Show() end
-    end
-
-    if TransmogFrame and TransmogFrame.WardrobeCollection and TransmogFrame.WardrobeCollection.fitterAdditionalTabID then
-        local tabID = TransmogFrame.WardrobeCollection.fitterAdditionalTabID
-        local tabButton = _G["WardrobeCollectionFrameTab"..tabID]
-        if tabButton then
-            tabButton:Show()
-        end
     end
 end
 
