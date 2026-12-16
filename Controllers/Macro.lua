@@ -317,14 +317,15 @@ function Macro.ApplyPreservation(macroName, newBody, storageKey, index)
         separator = "\n"
     end
     local available = 255 - #generated - #separator
-    if available <= 0 then return generated end
+    if available <= 0 then return generated, true end
     local preserved = additions:sub(1, available)
-    if #additions > available then
+    local cut = #additions > available
+    if cut then
         -- Never leave a partial command at the end of a truncated macro.
         preserved = preserved:match("^(.*)\n[^\n]*$") or ""
     end
-    if preserved == "" then return generated end
-    return generated .. separator .. preserved
+    if preserved == "" then return generated, cut end
+    return generated .. separator .. preserved, cut
 end
 
 local function GetOutfitPosition(outfitID)

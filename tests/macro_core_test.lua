@@ -377,3 +377,47 @@ T.test("the Macro window defers edits until it closes", function()
     for _, timer in ipairs(w.timers) do timer.fn() end
     T.eq(w:MacroBody(Macro.HEARTHSTONE_MACRO_NAME), "/use item:6948")
 end)
+
+-- A macro that runs out of room says what it left out.
+
+T.test("compose reports the lines it leaves out", function()
+    local _, Macro = Setup()
+    local body, dropped = Macro.ComposeBody({
+        tooltip = "#showtooltip",
+        toys = "/use item:1\n/use item:2",
+        action = string.rep("a", 250),
+    }, 0)
+    T.eq(body, string.rep("a", 250))
+    T.eq(table.concat(dropped, ","), "tooltip,toys,toys")
+end)
+
+T.test("a full macro warns once for each new set of left-out lines", function()
+    local w, Macro = Setup()
+    local index = w:AddMacro(Macro.MOUNT_MACRO_NAME, "")
+    local spec = {tooltip = "#showtooltip", toys = "/use item:1", action = string.rep("a", 250)}
+    Macro.WriteSpec(index, Macro.MOUNT_MACRO_NAME, spec, "LastMountMacroBody")
+    Macro.WriteSpec(index, Macro.MOUNT_MACRO_NAME, spec, "LastMountMacroBody")
+    T.eq(#w.printed, 1)
+    T.contains(w.printed[1], "cosmetic toys")
+    T.notContains(w.printed[1], "tooltip")
+    spec.cancel = "/cancelaura Bubbles"
+    Macro.WriteSpec(index, Macro.MOUNT_MACRO_NAME, spec, "LastMountMacroBody")
+    T.eq(#w.printed, 2)
+end)
+
+T.test("a macro too full for the player's own lines says so", function()
+    local w, Macro = Setup()
+    w.env.FitterSaved.LastMacroBodies = {LastMountMacroBody = "/run FitM()"}
+    local index = w:AddMacro(Macro.MOUNT_MACRO_NAME, "/run FitM()\n/say one")
+    Macro.Write(index, Macro.MOUNT_MACRO_NAME, string.rep("a", 250), "LastMountMacroBody")
+    T.eq(#w.printed, 1)
+    T.contains(w.printed[1], "your own lines")
+end)
+
+T.test("a macro with room left says nothing", function()
+    local w, Macro = Setup()
+    local index = w:AddMacro(Macro.MOUNT_MACRO_NAME, "")
+    Macro.WriteSpec(index, Macro.MOUNT_MACRO_NAME,
+        {tooltip = "#showtooltip", toys = "/use item:1", action = "/run FitM()"}, "LastMountMacroBody")
+    T.eq(#w.printed, 0)
+end)

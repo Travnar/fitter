@@ -70,7 +70,7 @@ function Macro.UpdateOutfitUpdateMacro(outfitIDOverride)
     end
 
     if hasBinding then
-        Macro.SetButtonBody(ns.OutfitUpdateButton, Macro.ComposeBody(spec))
+        Macro.SetButtonBody(ns.OutfitUpdateButton, (Macro.ComposeBody(spec)))
     end
 
     if ns.Toy and not ns.state.outfitUpdateCooldownTimer then

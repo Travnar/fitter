@@ -22,6 +22,7 @@ local SECTIONS = {
 local function AddPart(parts, text, section, offset)
     parts[#parts + 1] = {
         text = text,
+        key = section.key,
         priority = section.priority + offset,
         yields = section.yields,
     }
@@ -61,11 +62,43 @@ function Macro.ComposeBody(spec, reserved)
         end
     end
 
-    local lines = {}
+    local lines, dropped = {}, {}
     for _, part in ipairs(parts) do
-        if part.kept then lines[#lines + 1] = part.text end
+        if part.kept then
+            lines[#lines + 1] = part.text
+        else
+            dropped[#dropped + 1] = part.key
+        end
     end
-    return table.concat(lines, "\n")
+    return table.concat(lines, "\n"), dropped
+end
+
+-- What the player is told is missing when a macro runs out of room; a
+-- dropped tooltip goes unmentioned.
+local LEFT_OUT = {
+    {key = "toys", label = "cosmetic toys"},
+    {key = "cancel", label = "removing other cosmetic toys"},
+    {key = "hunterPet", label = "calling your hunter pet"},
+    {key = "player", label = "your own lines"},
+}
+local warnedFull = {}
+
+-- dropped lists the section keys ComposeBody left out. Each different message
+-- is printed once per session, so a macro that stays full does not repeat it
+-- on every update.
+function Macro.WarnIfFull(name, dropped, playerLinesDropped)
+    local missing = {player = playerLinesDropped or nil}
+    for _, key in ipairs(dropped or {}) do missing[key] = true end
+    local labels = {}
+    for _, entry in ipairs(LEFT_OUT) do
+        if missing[entry.key] then labels[#labels + 1] = ns.L[entry.label] end
+    end
+    if #labels == 0 then return end
+    local text = string.format(ns.L["The %s macro is full, so Fitter left out %s."],
+        "|cffffd200" .. name .. "|r", table.concat(labels, ", "))
+    if warnedFull[text] then return end
+    warnedFull[text] = true
+    ns.Print(text)
 end
 
 -- Key bindings have no tooltip, so they take the body without that line.
@@ -76,8 +109,10 @@ end
 -- Writes body, followed by the player's own lines, to the macro at index
 -- unless it already holds that text. icon is nil to keep the macro's icon;
 -- syncIcon also rewrites a macro whose icon alone differs.
-function Macro.Write(index, name, body, storageKey, icon, syncIcon)
-    body = Macro.ApplyPreservation(name, body, storageKey, index)
+function Macro.Write(index, name, body, storageKey, icon, syncIcon, dropped)
+    local playerLinesDropped
+    body, playerLinesDropped = Macro.ApplyPreservation(name, body, storageKey, index)
+    Macro.WarnIfFull(name, dropped, playerLinesDropped)
     local _, currentIcon = GetMacroInfo(index)
     if GetMacroBody(index) ~= body or (syncIcon and icon and currentIcon ~= icon) then
         EditMacro(index, name, icon, body)
@@ -87,7 +122,8 @@ end
 -- As Macro.Write, for a body built from sections (see Macro.ComposeBody).
 function Macro.WriteSpec(index, name, spec, storageKey, icon, syncIcon)
     local reserved = Macro.GetUserAdditionsLength(name, storageKey, index)
-    Macro.Write(index, name, Macro.ComposeBody(spec, reserved), storageKey, icon, syncIcon)
+    local body, dropped = Macro.ComposeBody(spec, reserved)
+    Macro.Write(index, name, body, storageKey, icon, syncIcon, dropped)
 end
 
 -- The body is stored so the first update does not take it for a player edit.

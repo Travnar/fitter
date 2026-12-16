@@ -288,6 +288,11 @@ local strings = {
     "Loadouts",
     "A loadout is a saved copy of an outfit's Fitter settings, kept for this character or your whole account.\n\nAdd New Loadout saves the selected outfit. Apply Loadout replaces the selected outfit's settings with a loadout, and Delete Loadout removes one.",
     "Fitter will update your macros when combat ends.",
+    "The %s macro is full, so Fitter left out %s.",
+    "cosmetic toys",
+    "removing other cosmetic toys",
+    "calling your hunter pet",
+    "your own lines",
 }
 
 for _, text in ipairs(strings) do
