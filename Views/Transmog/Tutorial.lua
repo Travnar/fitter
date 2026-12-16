@@ -299,8 +299,16 @@ function UI_Transmog:StopTutorial()
     tour = nil
 end
 
+local OFFER_TEXT = L["New to Fitter? Take a quick tour of what it adds to your outfits.\n\nYou can also start it later with /fitter tutorial."]
+
+local function HideOffer()
+    HelpTip:Hide(UIParent, OFFER_TEXT)
+end
+
 function UI_Transmog:StartTutorial()
     if not HelpTip then return end
+    FitterSaved.TutorialOffered = true
+    HideOffer()
     self:StopTutorial()
 
     if not (TransmogFrame and TransmogFrame:IsShown()) then
@@ -320,4 +328,36 @@ function UI_Transmog:StartTutorial()
     InstallHooks()
     tour = { index = 1, steps = BuildSteps() }
     EnterStep()
+end
+
+-- Offers the tour once, on the Fitter tab, the next time the outfit window
+-- opens. Call before TransmogFrame is shown.
+function UI_Transmog:PrepareTutorialOffer()
+    if not HelpTip or FitterSaved.TutorialOffered then return end
+    -- Create the tip frame before TransmogFrame opens; see
+    -- UI_Transmog._CreateDetachedFrame.
+    if HelpTip:Show(UIParent, { text = " " }) then
+        HelpTip:Hide(UIParent, " ")
+    end
+    TransmogFrame:HookScript("OnShow", function()
+        C_Timer.After(0, function() UI_Transmog:OfferTutorial() end)
+    end)
+end
+
+function UI_Transmog:OfferTutorial()
+    if FitterSaved.TutorialOffered or tour then return end
+    local wc = TransmogFrame.WardrobeCollection
+    local tab = wc.fitterAdditionalTabID and wc:GetTabButton(wc.fitterAdditionalTabID)
+    if not (tab and tab:IsVisible()) then return end
+    FitterSaved.TutorialOffered = true
+    HelpTip:Show(UIParent, {
+        text = OFFER_TEXT,
+        buttonStyle = HelpTip.ButtonStyle.Next,
+        targetPoint = HelpTip.Point.TopEdgeCenter,
+        autoEdgeFlipping = true,
+        onAcknowledgeCallback = function()
+            -- Wait for HelpTip to release this tip so the tour reuses its frame.
+            C_Timer.After(0, function() UI_Transmog:StartTutorial() end)
+        end,
+    }, tab)
 end

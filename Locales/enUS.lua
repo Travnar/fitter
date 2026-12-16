@@ -315,6 +315,7 @@ local strings = {
     "take a tour of the outfit window",
     "list these commands",
     "Right-click to open the settings.",
+    "New to Fitter? Take a quick tour of what it adds to your outfits.\n\nYou can also start it later with /fitter tutorial.",
 }
 
 for _, text in ipairs(strings) do

@@ -380,6 +380,7 @@ function UI_Transmog:Initialize()
     self:RefreshFeatureVisibility()
 
     self:PrebuildPages()
+    self:PrepareTutorialOffer()
 
     TransmogFrame:HookScript("OnHide", function()
         UI_Transmog:Cleanup()
