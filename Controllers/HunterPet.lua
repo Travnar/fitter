@@ -5,6 +5,7 @@ ns.HunterPet = HunterPet
 
 local MARKSMANSHIP_SPEC_ID = 254
 local UNBREAKABLE_BOND_SPELL_ID = 1223323
+local CALL_PET_SPELL_IDS = {883, 83242, 83243, 83244, 83245}
 local isHunter
 local cachedActivePets
 local cachedAllPets
@@ -284,7 +285,7 @@ function HunterPet.GetMacroLine(outfitID, resolvedPet)
     local pet = resolvedPet or HunterPet.ResolveActivePet(data)
     local slot = pet and tonumber(pet.activeSlot)
     if not slot or slot < 1 or slot > 5 then return nil end
-    return string.format("/cast [nopet] Call Pet %d", slot)
+    return "/cast [nopet] " .. ns.Macro.SpellName(CALL_PET_SPELL_IDS[slot], "Call Pet " .. slot)
 end
 
 local function GetReviveLines(data, stopMacro)

@@ -24,6 +24,7 @@ local TEST_FILES = {
     "toy_lines_test",
     "settings_test",
     "outfit_configuration_test",
+    "hunter_pet_test",
 }
 
 for _, name in ipairs(TEST_FILES) do
