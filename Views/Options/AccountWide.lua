@@ -1,5 +1,5 @@
--- Adds the "Account Wide" section to the Fitter canvas settings panel.
--- Called from Options.lua; adds widgets directly to the shared canvas frame.
+-- The Account Wide page: account-wide mount modifiers and the mount lists
+-- outfits fall back to.
 
 local addonName, ns = ...
 local L = ns.L
@@ -211,10 +211,9 @@ local function AddCheckboxTooltip(cb, label, tooltip)
     cb:HookScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
--- Called from Options.lua:Initialize(). Adds account-wide widgets to the
--- shared canvas frame at xOffset and returns a refresh function that
--- Options.lua calls from its OnShow/OnRefresh handler.
-function UI_Options:InitializeAccountWide(frame, xOffset, yStart, onHeightChanged)
+-- Adds the account-wide widgets to frame at xOffset and returns the function
+-- that refreshes them.
+local function InitializeAccountWide(frame, xOffset, yStart, onHeightChanged)
     local X  = xOffset or 10
     local YS = yStart  or 450
     local SW = 275   -- scrollbox width
@@ -431,4 +430,55 @@ function UI_Options:InitializeAccountWide(frame, xOffset, yStart, onHeightChange
                 "Aquatic", "AccountWideAquaticMounts", "AccountWideAquaticRandom")))
         end
     end
+end
+
+local CONTENT_WIDTH = 580
+local TOP = 10
+
+local function BuildScrollingContent(page)
+    local scrollBox = CreateFrame("Frame", nil, page, "WowScrollBox")
+    scrollBox:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+    scrollBox:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -14, 0)
+    scrollBox:EnableMouseWheel(true)
+
+    local scrollBar = CreateFrame("EventFrame", nil, page, "MinimalScrollBar")
+    scrollBar:SetPoint("TOPLEFT", scrollBox, "TOPRIGHT", 1, -4)
+    scrollBar:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMRIGHT", 1, 4)
+
+    -- WowScrollBox scrolls the frame marked scrollable.
+    local scrollChild = CreateFrame("Frame", nil, scrollBox)
+    scrollChild.scrollable = true
+    local content = CreateFrame("Frame", nil, scrollChild)
+    content:SetWidth(CONTENT_WIDTH)
+    content:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 0, 0)
+
+    ScrollUtil.InitScrollBoxWithScrollBar(scrollBox, scrollBar, CreateScrollBoxLinearView())
+    ScrollUtil.AddManagedScrollBarVisibilityBehavior(scrollBox, scrollBar)
+    scrollBox:SetPanExtent(50)
+
+    return InitializeAccountWide(content, 16, TOP, function(height)
+        content:SetHeight(TOP + height)
+        scrollChild:SetSize(CONTENT_WIDTH, TOP + height)
+        scrollBox:FullUpdate(ScrollBoxConstants.UpdateImmediately)
+    end)
+end
+
+-- A canvas page: its mount lists do not fit the vertical layout. It is built
+-- the first time it is shown, and the Defaults button leaves it alone.
+function UI_Options:BuildAccountWidePage(parent)
+    local page = CreateFrame("Frame")
+    page:Hide()
+    page.OnCommit = function() end
+    page.OnDefault = function() end
+
+    local refresh
+    local function Refresh()
+        refresh = refresh or BuildScrollingContent(page)
+        refresh()
+    end
+    page.OnRefresh = Refresh
+    page:SetScript("OnShow", Refresh)
+
+    self.categories.accountWide = Settings.RegisterCanvasLayoutSubcategory(
+        parent, page, L["Account Wide"])
 end

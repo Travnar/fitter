@@ -104,3 +104,4 @@ Views\Transmog\HunterPets.lua
 Views\Options\Options.lua
 Views\Options\AccountWide.lua
 Views\Options\Macros.lua
+Views\Options\Pages.lua
