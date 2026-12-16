@@ -65,3 +65,14 @@ T.test("no Lua file is left out of the TOC", function()
         end
     end
 end)
+
+T.test("only ns.Print writes to chat", function()
+    for _, path in ipairs(LoadedFiles()) do
+        if path:lower():match("%.lua$") and path ~= "Controllers/State.lua" then
+            local text = "\n" .. ReadFile(path)
+            T.falsy(text:find("[^%.%w_]print%("), path .. " calls print")
+            T.falsy(text:find("DEFAULT_CHAT_FRAME:AddMessage", 1, true),
+                path .. " writes to the chat frame")
+        end
+    end
+end)

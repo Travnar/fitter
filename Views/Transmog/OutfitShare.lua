@@ -102,14 +102,13 @@ local function CreateWindow()
     apply:SetText(L["Apply"])
     apply:SetScript("OnClick", function()
         if not window.payload or not window.outfitID then return end
-        UI_Transmog:ApplyOutfitConfiguration(window.payload.data, window.outfitID)
         local outfitName = window.outfitID
         for _, info in ipairs(GetOutfits()) do
             if info.outfitID == window.outfitID then outfitName = info.name break end
         end
-        DEFAULT_CHAT_FRAME:AddMessage(string.format(
-            L["Fitter: Applied |cffffd200%s|r to |cffffd200%s|r."],
+        ns.Print(string.format(L["Applied |cffffd200%s|r to |cffffd200%s|r."],
             window.payload.name, tostring(outfitName)))
+        UI_Transmog:ApplyOutfitConfiguration(window.payload.data, window.outfitID)
         window:Hide()
     end)
     window.applyButton = apply

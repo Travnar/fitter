@@ -192,7 +192,7 @@ local strings = {
     "You have not collected this mount.",
     "Zone %d",
     "Select an outfit before sharing its configuration.",
-    "Fitter: Applied |cffffd200%s|r to |cffffd200%s|r.",
+    "Applied |cffffd200%s|r to |cffffd200%s|r.",
     "Unknown Pet",
     "You have not collected this pet.",
     "Right-click for summon settings.",
