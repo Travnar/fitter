@@ -79,3 +79,32 @@ T.test("Apply drops Soar for a character without it", function()
     Config.Apply({Flying = {"soar"}}, 3)
     T.eq(#w.env.FitterCharacterSaved.Outfit3.Flying, 0)
 end)
+
+T.test("Apply counts what the character does not have", function()
+    local w, Config = Setup()
+    w.mounts[10] = {name = "Owned"}
+    w.ownedToys[500] = true
+    local _, _, skipped = Config.Apply({
+        Flying = {10, 11}, Ground = {12}, Toys = {500, 501}, Pets = {"Pet-9"},
+    }, 3)
+    T.eq(skipped.missing, 4)
+    T.eq(skipped.taken, 0)
+end)
+
+T.test("Apply counts conditions another outfit uses", function()
+    local w, Config = Setup()
+    w.env.FitterCharacterSaved.Outfit4 = {Zones = {2112}}
+    local _, newZones, skipped = Config.Apply({Zones = {2112, 2339}}, 3)
+    T.eq(#newZones, 1)
+    T.eq(skipped.taken, 1)
+end)
+
+T.test("DescribeSkipped names what was left out and why", function()
+    local _, Config = Setup()
+    T.eq(Config.DescribeSkipped({missing = 0, taken = 0}), nil)
+    T.eq(Config.DescribeSkipped({missing = 1, taken = 0}),
+        "Left out 1 item this character doesn't have.")
+    T.eq(Config.DescribeSkipped({missing = 2, taken = 3}),
+        "Left out 2 items this character doesn't have. "
+        .. "Left out 3 conditions another outfit already uses.")
+end)

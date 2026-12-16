@@ -125,7 +125,7 @@ end
 -- Applies a loadout or shared outfit link to outfitID, then refreshes the
 -- panel and macros.
 function UI_Transmog:ApplyOutfitConfiguration(source, outfitID)
-    local oldZones, newZones = ns.OutfitConfiguration.Apply(source, outfitID)
+    local oldZones, newZones, skipped = ns.OutfitConfiguration.Apply(source, outfitID)
 
     -- Zone situations are edited through the transmog panel's viewed outfit,
     -- so they are only synced when that is the outfit being changed.
@@ -163,6 +163,8 @@ function UI_Transmog:ApplyOutfitConfiguration(source, outfitID)
         end) then
         ns.NotifyCombatDeferral()
     end
+    local note = ns.OutfitConfiguration.DescribeSkipped(skipped)
+    if note then ns.Print(note) end
     PlaySound(SOUNDKIT.UI_TRANSMOG_ITEM_CLICK)
 end
 

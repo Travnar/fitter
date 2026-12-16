@@ -293,6 +293,10 @@ local strings = {
     "removing other cosmetic toys",
     "calling your hunter pet",
     "your own lines",
+    "Left out 1 item this character doesn't have.",
+    "Left out %d items this character doesn't have.",
+    "Left out 1 condition another outfit already uses.",
+    "Left out %d conditions another outfit already uses.",
 }
 
 for _, text in ipairs(strings) do

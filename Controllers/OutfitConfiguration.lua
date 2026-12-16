@@ -71,8 +71,14 @@ local function ZoneUsedByAnotherOutfit(mapID, currentID)
     return false
 end
 
+local function Count(list)
+    return type(list) == "table" and #list or 0
+end
+
 -- Replaces outfitID's configuration with source, dropping anything this
--- character cannot use. Returns the outfit's zones before and after.
+-- character cannot use. Returns the outfit's zones before and after, and what
+-- was skipped: missing counts entries this character cannot use, taken counts
+-- zones another outfit already has.
 function OutfitConfiguration.Apply(source, outfitID)
     ns.Settings.CreateEmptyOutfit(outfitID)
     local destination = ns.Settings.GetOutfitData(outfitID)
@@ -103,5 +109,26 @@ function OutfitConfiguration.Apply(source, outfitID)
     wipe(destination)
     for key, value in pairs(applied) do destination[key] = value end
     destination.SituationBaseline = oldSituationBaseline
-    return oldZones, applied.Zones
+
+    local skipped = {missing = 0, taken = Count(source.Zones) - #applied.Zones}
+    for _, key in ipairs({"Flying", "Ground", "Aquatic", "Pets", "Hearthstones", "Toys"}) do
+        skipped.missing = skipped.missing + Count(source[key]) - #applied[key]
+    end
+    return oldZones, applied.Zones, skipped
+end
+
+-- A chat line for Apply's skipped counts, or nil when nothing was skipped.
+function OutfitConfiguration.DescribeSkipped(skipped)
+    local L, parts = ns.L, {}
+    if skipped and skipped.missing > 0 then
+        parts[#parts + 1] = skipped.missing == 1
+            and L["Left out 1 item this character doesn't have."]
+            or string.format(L["Left out %d items this character doesn't have."], skipped.missing)
+    end
+    if skipped and skipped.taken > 0 then
+        parts[#parts + 1] = skipped.taken == 1
+            and L["Left out 1 condition another outfit already uses."]
+            or string.format(L["Left out %d conditions another outfit already uses."], skipped.taken)
+    end
+    if #parts > 0 then return table.concat(parts, " ") end
 end
