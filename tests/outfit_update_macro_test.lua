@@ -103,7 +103,7 @@ T.test("creating the character macro leaves the account macro's stored body alon
     w.ns.state.currentZoneOutfitID = 7
     Macro.UpdateOutfitUpdateMacro()
     Macro.EnsureCharacterOutfitUpdateMacro()
-    T.eq(w.env.FitterCharacterSaved.LastOutfitUpdateMacroBody, "/use item:1002\n/outfit 2\n/run FitU()")
+    T.eq(w.env.FitterSaved.LastMacroBodies.LastOutfitUpdateMacroBody, "/use item:1002\n/outfit 2\n/run FitU()")
     T.eq(w.character[1].body, "/use item:1002\n/outfit 2\n/run FitU()")
     Macro.EnsureCharacterOutfitUpdateMacro()
     T.eq(#w.character, 1)
@@ -111,7 +111,7 @@ end)
 
 T.test("a tooltip line the player added to the update macro is kept", function()
     local w, Macro = Setup()
-    w.env.FitterCharacterSaved.LastOutfitUpdateMacroBody = "/run FitU()"
+    w.env.FitterSaved.LastMacroBodies = {LastOutfitUpdateMacroBody = "/run FitU()"}
     w:AddMacro(Macro.OUTFIT_UPDATE_MACRO_NAME, "#showtooltip Charge\n/run FitU()\n/cast Charge")
     w.ns.state.currentZoneOutfitID = 7
     Macro.UpdateOutfitUpdateMacro()

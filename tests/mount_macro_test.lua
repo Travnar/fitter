@@ -280,13 +280,13 @@ T.test("EnsureMount creates the macro with the real body and stores it", functio
     local w, Macro = SetupUpdate()
     w.env.DeleteMacro(Macro.MOUNT_MACRO_NAME)
     -- Left over from a macro the player deleted.
-    w.env.FitterCharacterSaved.LastMountMacroBody = "#showtooltip Old\n/run FitM()"
+    w.env.FitterSaved.LastMacroBodies = {LastMountMacroBody = "#showtooltip Old\n/run FitM()"}
     w.ns.state.nextMountToSummon = MOUNT_ID
     T.truthy(Macro.EnsureMount(), "macro index")
     local body = w:MacroBody(Macro.MOUNT_MACRO_NAME)
     T.eq(body, "#showtooltip Swift Horse\n/cancelaura Bubbles\n/use item:1002\n"
         .. "/cast Call Pet 1\n/run FitM()")
-    T.eq(w.env.FitterCharacterSaved.LastMountMacroBody, body)
+    T.eq(w.env.FitterSaved.LastMacroBodies.LastMountMacroBody, body)
     Macro.UpdateMacroForMount(MOUNT_ID)
     T.eq(w:MacroBody(Macro.MOUNT_MACRO_NAME), body)
 end)

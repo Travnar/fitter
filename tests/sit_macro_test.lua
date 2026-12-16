@@ -77,5 +77,5 @@ T.test("EnsureSit creates the macro", function()
     local Macro = w:LoadMacros().Macro
     Macro.EnsureSit()
     T.eq(w:MacroBody(Macro.SIT_MACRO_NAME), "/sit")
-    T.eq(w.env.FitterCharacterSaved.LastSitMacroBody, "/sit")
+    T.eq(w.env.FitterSaved.LastMacroBodies.LastSitMacroBody, "/sit")
 end)

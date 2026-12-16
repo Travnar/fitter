@@ -169,12 +169,46 @@ function Macro.GetMonkMacroBody()
         .. "/cast [nochanneling]" .. SpellName(ZEN_FLIGHT_SPELL_ID, "Zen Flight")
 end
 
-local function GetUserAdditions(macroName, lastGenerated, index)
-    if not lastGenerated then return nil end
+-- Account macros are shared by every character, so the body Fitter last wrote
+-- to one is remembered account-wide; only the character Outfit Update macro
+-- keeps its record per character.
+local CHARACTER_STORAGE_KEYS = {LastCharacterOutfitUpdateMacroBody = true}
+
+function Macro.GetLastGenerated(storageKey)
+    if CHARACTER_STORAGE_KEYS[storageKey] then
+        return FitterCharacterSaved and FitterCharacterSaved[storageKey]
+    end
+    local bodies = FitterSaved and FitterSaved.LastMacroBodies
+    return bodies and bodies[storageKey]
+end
+
+function Macro.SetLastGenerated(storageKey, body)
+    if CHARACTER_STORAGE_KEYS[storageKey] then
+        if not FitterCharacterSaved then FitterCharacterSaved = {} end
+        FitterCharacterSaved[storageKey] = body
+    elseif FitterSaved then
+        FitterSaved.LastMacroBodies = FitterSaved.LastMacroBodies or {}
+        FitterSaved.LastMacroBodies[storageKey] = body
+    end
+end
+
+-- Older versions kept every record per character, so one can belong to
+-- another character's version of a shared macro. It is trusted only while the
+-- macro still holds it word for word.
+local function GetRecord(storageKey, currentBody)
+    local record = Macro.GetLastGenerated(storageKey)
+    if record or CHARACTER_STORAGE_KEYS[storageKey] then return record end
+    local legacy = FitterCharacterSaved and FitterCharacterSaved[storageKey]
+    if legacy and currentBody:find(legacy, 1, true) then return legacy end
+end
+
+local function GetUserAdditions(macroName, storageKey, index)
     index = index or GetMacroIndexByName(macroName)
     if not index or index == 0 then return nil end
     local currentBody = GetMacroBody(index)
-    if not currentBody or currentBody == lastGenerated then return nil end
+    if not currentBody then return nil end
+    local lastGenerated = GetRecord(storageKey, currentBody)
+    if not lastGenerated or currentBody == lastGenerated then return nil end
 
     -- Try to find the last-generated body as a contiguous substring
     local startIdx, endIdx = currentBody:find(lastGenerated, 1, true)
@@ -260,33 +294,22 @@ end
 
 -- index selects one macro when an account and a character macro share the name.
 function Macro.GetUserAdditionsLength(macroName, storageKey, index)
-    if not FitterCharacterSaved then return 0 end
-    if Macro.rebuildForCharacter then return 0 end
-    if FitterSaved and FitterSaved.RemoveMacroChangesOnUpdate then return 0 end
-    local lastGenerated = FitterCharacterSaved[storageKey]
+    if not FitterSaved or FitterSaved.RemoveMacroChangesOnUpdate then return 0 end
     local additions = CleanPreservedAdditions(macroName,
-        GetUserAdditions(macroName, lastGenerated, index))
+        GetUserAdditions(macroName, storageKey, index))
     if not additions then return 0 end
     -- +1 for the newline separator that ApplyPreservation inserts
     return #additions + 1
 end
 
 function Macro.ApplyPreservation(macroName, newBody, storageKey, index)
-    if not FitterCharacterSaved then FitterCharacterSaved = {} end
     local generated = newBody:sub(1, 255)
-    local lastGenerated = FitterCharacterSaved[storageKey]
-    FitterCharacterSaved[storageKey] = generated
-
-    if Macro.rebuildForCharacter then
-        return generated
+    local additions
+    if FitterSaved and not FitterSaved.RemoveMacroChangesOnUpdate then
+        additions = CleanPreservedAdditions(macroName,
+            GetUserAdditions(macroName, storageKey, index))
     end
-
-    if not FitterSaved or FitterSaved.RemoveMacroChangesOnUpdate then
-        return generated
-    end
-
-    local additions = CleanPreservedAdditions(macroName,
-        GetUserAdditions(macroName, lastGenerated, index))
+    Macro.SetLastGenerated(storageKey, generated)
     if not additions then return generated end
 
     local separator = ""
@@ -410,9 +433,7 @@ function Macro.RebuildForCurrentCharacter()
     if InCombatLockdown() then return end
 
     Macro.MigrateLegacyNames()
-    Macro.rebuildForCharacter = true
     Macro.UpdateHearthstone()
     Macro.UpdateActivities()
     Macro.UpdateForCurrentState()
-    Macro.rebuildForCharacter = false
 end

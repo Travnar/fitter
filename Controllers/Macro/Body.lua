@@ -93,9 +93,7 @@ end
 -- The body is stored so the first update does not take it for a player edit.
 function Macro.Create(name, icon, body, storageKey, perCharacter)
     CreateMacro(name, icon, body, perCharacter)
-    if FitterCharacterSaved then
-        FitterCharacterSaved[storageKey] = body
-    end
+    Macro.SetLastGenerated(storageKey, body)
 end
 
 function Macro.SetButtonBody(button, body)

@@ -56,7 +56,7 @@ T.test("EnsureFishing creates the macro", function()
     local Macro = w:LoadMacros().Macro
     Macro.EnsureFishing()
     T.eq(w:MacroBody(Macro.FISHING_MACRO_NAME), "#showtooltip Fishing\n/cast Fishing")
-    T.eq(w.env.FitterCharacterSaved.LastFishingMacroBody, "#showtooltip Fishing\n/cast Fishing")
+    T.eq(w.env.FitterSaved.LastMacroBodies.LastFishingMacroBody, "#showtooltip Fishing\n/cast Fishing")
 end)
 
 local function PoleSetup(enabled)

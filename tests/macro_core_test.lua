@@ -141,12 +141,12 @@ T.test("preservation stores the generated body on first use", function()
     w:AddMacro(Macro.MOUNT_MACRO_NAME, "/run FitM()")
     T.eq(Macro.ApplyPreservation(Macro.MOUNT_MACRO_NAME, "/run FitM()", "LastMountMacroBody"),
         "/run FitM()")
-    T.eq(w.env.FitterCharacterSaved.LastMountMacroBody, "/run FitM()")
+    T.eq(w.env.FitterSaved.LastMacroBodies.LastMountMacroBody, "/run FitM()")
 end)
 
 T.test("preservation keeps a line the player appended", function()
     local w, Macro = Setup()
-    w.env.FitterCharacterSaved.LastMountMacroBody = "/run FitM()"
+    w.env.FitterSaved.LastMacroBodies = {LastMountMacroBody = "/run FitM()"}
     w:AddMacro(Macro.MOUNT_MACRO_NAME, "/run FitM()\n/say Off we go")
     T.eq(Macro.ApplyPreservation(Macro.MOUNT_MACRO_NAME, "/outfit 2\n/run FitM()", "LastMountMacroBody"),
         "/outfit 2\n/run FitM()\n/say Off we go")
@@ -154,7 +154,7 @@ end)
 
 T.test("preservation keeps a line the player prepended", function()
     local w, Macro = Setup()
-    w.env.FitterCharacterSaved.LastMountMacroBody = "/run FitM()"
+    w.env.FitterSaved.LastMacroBodies = {LastMountMacroBody = "/run FitM()"}
     w:AddMacro(Macro.MOUNT_MACRO_NAME, "/dismount\n/run FitM()")
     T.eq(Macro.ApplyPreservation(Macro.MOUNT_MACRO_NAME, "/run FitM()", "LastMountMacroBody"),
         "/run FitM()\n/dismount")
@@ -162,7 +162,7 @@ end)
 
 T.test("preservation keeps edits mixed into generated lines", function()
     local w, Macro = Setup()
-    w.env.FitterCharacterSaved.LastMountMacroBody = "#showtooltip Horse\n/run FitM()"
+    w.env.FitterSaved.LastMacroBodies = {LastMountMacroBody = "#showtooltip Horse\n/run FitM()"}
     w:AddMacro(Macro.MOUNT_MACRO_NAME, "#showtooltip Horse\n/sit\n/run FitM()")
     T.eq(Macro.ApplyPreservation(Macro.MOUNT_MACRO_NAME, "/run FitM()", "LastMountMacroBody"),
         "/run FitM()\n/sit")
@@ -170,8 +170,8 @@ end)
 
 T.test("preservation drops catalog toy lines left in the mount macro", function()
     local w = T.NewWorld()
-    w.env.FitterSaved = {}
-    w.env.FitterCharacterSaved = {LastMountMacroBody = "/run FitM()"}
+    w.env.FitterSaved = {LastMacroBodies = {LastMountMacroBody = "/run FitM()"}}
+    w.env.FitterCharacterSaved = {}
     w.ns.Constants.KNOWN_TOYS = {{id = 1001}}
     local Macro = w:LoadMacros().Macro
     w:AddMacro(Macro.MOUNT_MACRO_NAME, "/use item:1001\n/use item:2002\n/run FitM()")
@@ -183,25 +183,66 @@ end)
 T.test("preservation is skipped with RemoveMacroChangesOnUpdate", function()
     local w, Macro = Setup()
     w.env.FitterSaved.RemoveMacroChangesOnUpdate = true
-    w.env.FitterCharacterSaved.LastMountMacroBody = "/run FitM()"
+    w.env.FitterSaved.LastMacroBodies = {LastMountMacroBody = "/run FitM()"}
     w:AddMacro(Macro.MOUNT_MACRO_NAME, "/run FitM()\n/say hi")
     T.eq(Macro.ApplyPreservation(Macro.MOUNT_MACRO_NAME, "/run FitM()", "LastMountMacroBody"),
         "/run FitM()")
     T.eq(Macro.GetUserAdditionsLength(Macro.MOUNT_MACRO_NAME, "LastMountMacroBody"), 0)
 end)
 
-T.test("preservation is skipped while rebuilding for a new character", function()
+-- Account macros are shared, so another character may have written them last.
+
+local function SetupRebuild()
+    local w, Macro = Setup()
+    w.ns.state.playerClass = "WARRIOR"
+    w.mounts[100] = {name = "Swift Horse", spellID = 23229, icon = 555}
+    w.ns.Mount = {SelectNext = function() return 100 end, MonitorSoarCooldown = function() end}
+    w.ns.GetMountOutfitID = function() return nil end
+    Macro.UpdateHearthstone = function() end
+    Macro.UpdateActivities = function() end
+    Macro.UpdateOutfitUpdateMacro = function() end
+    return w, Macro
+end
+
+T.test("player lines survive a rebuild for another character", function()
+    local w, Macro = SetupRebuild()
+    w.env.FitterSaved.LastMacroBodies = {LastMountMacroBody = "#showtooltip Gryphon\n/run FitM()"}
+    w:AddMacro(Macro.MOUNT_MACRO_NAME, "#showtooltip Gryphon\n/run FitM()\n/say hi")
+    Macro.RebuildForCurrentCharacter()
+    T.eq(w:MacroBody(Macro.MOUNT_MACRO_NAME), "#showtooltip Swift Horse\n/run FitM()\n/say hi")
+end)
+
+T.test("an old per-character record is used while the macro still holds it", function()
     local w, Macro = Setup()
     w.env.FitterCharacterSaved.LastMountMacroBody = "/run FitM()"
     w:AddMacro(Macro.MOUNT_MACRO_NAME, "/run FitM()\n/say hi")
-    Macro.rebuildForCharacter = true
+    T.eq(Macro.ApplyPreservation(Macro.MOUNT_MACRO_NAME, "/outfit 2\n/run FitM()", "LastMountMacroBody"),
+        "/outfit 2\n/run FitM()\n/say hi")
+    T.eq(w.env.FitterSaved.LastMacroBodies.LastMountMacroBody, "/outfit 2\n/run FitM()")
+end)
+
+T.test("a stale per-character record keeps another character's lines out", function()
+    local w, Macro = Setup()
+    w.env.FitterCharacterSaved.LastMountMacroBody = "#showtooltip Swift Horse\n/run FitM()"
+    w:AddMacro(Macro.MOUNT_MACRO_NAME,
+        "/stopmacro [flying,combat]\n/run FitM()\n/cast [noform:1]Ghost Wolf")
     T.eq(Macro.ApplyPreservation(Macro.MOUNT_MACRO_NAME, "/run FitM()", "LastMountMacroBody"),
         "/run FitM()")
 end)
 
+T.test("the character Outfit Update macro keeps its record per character", function()
+    local w, Macro = Setup()
+    w:AddMacro(Macro.OUTFIT_UPDATE_MACRO_NAME, "/run FitU()", nil, true)
+    local _, characterIndex = Macro.FindIndexes(Macro.OUTFIT_UPDATE_MACRO_NAME)
+    Macro.ApplyPreservation(Macro.OUTFIT_UPDATE_MACRO_NAME, "/outfit 1\n/run FitU()",
+        "LastCharacterOutfitUpdateMacroBody", characterIndex)
+    T.eq(w.env.FitterCharacterSaved.LastCharacterOutfitUpdateMacroBody, "/outfit 1\n/run FitU()")
+    T.eq(w.env.FitterSaved.LastMacroBodies, nil)
+end)
+
 T.test("user additions length counts the separator", function()
     local w, Macro = Setup()
-    w.env.FitterCharacterSaved.LastMountMacroBody = "/run FitM()"
+    w.env.FitterSaved.LastMacroBodies = {LastMountMacroBody = "/run FitM()"}
     w:AddMacro(Macro.MOUNT_MACRO_NAME, "/run FitM()\n/say hi")
     -- "\n/say hi" plus the separator ApplyPreservation may insert.
     T.eq(Macro.GetUserAdditionsLength(Macro.MOUNT_MACRO_NAME, "LastMountMacroBody"), 9)
@@ -209,7 +250,7 @@ end)
 
 T.test("preserved lines that do not fit are dropped whole", function()
     local w, Macro = Setup()
-    w.env.FitterCharacterSaved.LastMountMacroBody = "/run FitM()"
+    w.env.FitterSaved.LastMacroBodies = {LastMountMacroBody = "/run FitM()"}
     w:AddMacro(Macro.MOUNT_MACRO_NAME, "/run FitM()\n/say one\n/say two")
     local generated = string.rep("a", 255 - 10) -- room for "\n/say one" only
     local body = Macro.ApplyPreservation(Macro.MOUNT_MACRO_NAME, generated, "LastMountMacroBody")
@@ -221,7 +262,7 @@ T.test("generated bodies are cut to 255 characters", function()
     local w, Macro = Setup()
     local body = Macro.ApplyPreservation(Macro.MOUNT_MACRO_NAME, string.rep("x", 300), "LastMountMacroBody")
     T.eq(#body, 255)
-    T.eq(#w.env.FitterCharacterSaved.LastMountMacroBody, 255)
+    T.eq(#w.env.FitterSaved.LastMacroBodies.LastMountMacroBody, 255)
 end)
 
 T.test("legacy macro names are renamed in place", function()
@@ -239,7 +280,7 @@ end)
 
 T.test("preservation drops stale generated lines", function()
     local w, Macro = Setup()
-    w.env.FitterCharacterSaved.LastMountMacroBody = "#showtooltip Gryphon\n/outfit 3\n/run FitM()"
+    w.env.FitterSaved.LastMacroBodies = {LastMountMacroBody = "#showtooltip Gryphon\n/outfit 3\n/run FitM()"}
     w:AddMacro(Macro.MOUNT_MACRO_NAME,
         "#showtooltip Horse\n/cancelaura Bubbles\n/outfit 2\n/run FitterMount()\n/say hi")
     T.eq(Macro.ApplyPreservation(Macro.MOUNT_MACRO_NAME, "/run FitM()", "LastMountMacroBody"),
@@ -248,7 +289,7 @@ end)
 
 T.test("preservation keeps the player's /cancelaura in other macros", function()
     local w, Macro = Setup()
-    w.env.FitterCharacterSaved.LastHearthstoneMacroBody = "/use item:6948"
+    w.env.FitterSaved.LastMacroBodies = {LastHearthstoneMacroBody = "/use item:6948"}
     w:AddMacro(Macro.HEARTHSTONE_MACRO_NAME, "#showtooltip\n/cancelaura Ghost Wolf\n/use item:6948")
     T.eq(Macro.ApplyPreservation(Macro.HEARTHSTONE_MACRO_NAME, "/use item:1", "LastHearthstoneMacroBody"),
         "/use item:1\n/cancelaura Ghost Wolf")
@@ -256,7 +297,7 @@ end)
 
 T.test("preservation reads the macro at the given index", function()
     local w, Macro = Setup()
-    w.env.FitterCharacterSaved.Stored = "/run FitU()"
+    w.env.FitterSaved.LastMacroBodies = {Stored = "/run FitU()"}
     w:AddMacro(Macro.OUTFIT_UPDATE_MACRO_NAME, "/run FitU()")
     w:AddMacro(Macro.OUTFIT_UPDATE_MACRO_NAME, "/run FitU()\n/cast Charge", nil, true)
     local accountIndex, characterIndex = Macro.FindIndexes(Macro.OUTFIT_UPDATE_MACRO_NAME)
@@ -328,7 +369,7 @@ T.test("the Macro window defers edits until it closes", function()
 
     Macro.UpdateHearthstone()
     T.eq(#w.edits, 0, "edits while open")
-    T.eq(w.env.FitterCharacterSaved.LastHearthstoneMacroBody, nil, "stored body while open")
+    T.eq(Macro.GetLastGenerated("LastHearthstoneMacroBody"), nil, "stored body while open")
     T.eq(w.ns.HearthstoneButton:GetAttribute("macrotext"), "/use item:6948", "key binding")
 
     shown = false
