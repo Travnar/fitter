@@ -21,6 +21,9 @@ end
 
 local function IsHearthstoneOnCooldown(itemID)
     local startTime, duration = C_Item.GetItemCooldown(itemID)
+    if not ns.CanAccessValue(startTime) or not ns.CanAccessValue(duration) then
+        return false
+    end
     return startTime and duration and startTime > 0 and duration > 0
         and (startTime + duration) > GetTime()
 end
@@ -41,22 +44,20 @@ local function ResolveCreatedHearthstone(itemID)
     return itemID
 end
 
+-- /use only accepts the client's localized names, so the item is used by ID
+-- and the spell name is looked up.
 local function GetHearthstoneAction(itemID)
     itemID = ResolveCreatedHearthstone(itemID)
     if IsAstralRecallFallbackEnabled()
         and IsHearthstoneOnCooldown(itemID) then
-        return "Astral Recall"
+        return Macro.SpellName(ASTRAL_RECALL_SPELL_ID, "Astral Recall")
     end
     return "item:" .. itemID
 end
 
 local function GetDefaultBody(showTooltip)
-    local action = "Hearthstone"
-    if IsAstralRecallFallbackEnabled()
-        and IsHearthstoneOnCooldown(Macro.DEFAULT_HEARTHSTONE_ITEM_ID) then
-        action = "Astral Recall"
-    end
-    return (showTooltip and "#showtooltip\n" or "") .. "/use " .. action
+    return (showTooltip and "#showtooltip\n" or "") .. "/use "
+        .. GetHearthstoneAction(Macro.DEFAULT_HEARTHSTONE_ITEM_ID)
 end
 
 function Macro.IsHearthstoneRaceEligible(entry)
@@ -200,21 +201,12 @@ function Macro.UpdateHearthstone()
     Macro.MigrateLegacyNames()
 
     local index = GetMacroIndexByName(Macro.HEARTHSTONE_MACRO_NAME)
-    local rawBody, icon = ResolveHearthstoneMacro()
-    local body = rawBody
-    if index ~= 0 then
-        body = Macro.ApplyPreservation(Macro.HEARTHSTONE_MACRO_NAME, rawBody, "LastHearthstoneMacroBody")
-        local _, currentIcon = GetMacroInfo(index)
-        if GetMacroBody(index) ~= body or currentIcon ~= icon then
-            EditMacro(index, Macro.HEARTHSTONE_MACRO_NAME, icon, body)
-        end
+    local body, icon = ResolveHearthstoneMacro()
+    if index ~= 0 and Macro.CanEditMacros() then
+        Macro.Write(index, Macro.HEARTHSTONE_MACRO_NAME, body, "LastHearthstoneMacroBody",
+            icon, true)
     end
-    if ns.HearthstoneButton then
-        local keybindBody = rawBody:gsub("^#showtooltip[^\n]*\n", "")
-        if ns.HearthstoneButton:GetAttribute("macrotext") ~= keybindBody then
-            ns.HearthstoneButton:SetAttribute("macrotext", keybindBody)
-        end
-    end
+    Macro.SetButtonBody(ns.HearthstoneButton, Macro.StripTooltip(body))
 end
 
 -- Item cooldowns only alter the hearthstone macro when a Shaman uses the
@@ -244,13 +236,8 @@ function Macro.EnsureHearthstone()
     end
 
     if GetNumMacros() >= Macro.MAX_ACCOUNT_MACROS then return end
-    local body = (Macro.ShouldShowHearthstoneTooltip() and "#showtooltip\n" or "") .. "/use Hearthstone"
-    CreateMacro(Macro.HEARTHSTONE_MACRO_NAME, Macro.HEARTHSTONE_MACRO_ICON, body, nil)
-    if FitterCharacterSaved then
-        FitterCharacterSaved.LastHearthstoneMacroBody = body
-    end
-    if ns.HearthstoneButton then
-        ns.HearthstoneButton:SetAttribute("macrotext", body)
-    end
+    local body = GetDefaultBody(Macro.ShouldShowHearthstoneTooltip())
+    Macro.Create(Macro.HEARTHSTONE_MACRO_NAME, Macro.HEARTHSTONE_MACRO_ICON, body,
+        "LastHearthstoneMacroBody")
     Macro.UpdateHearthstone()
 end
