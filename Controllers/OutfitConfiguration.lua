@@ -24,6 +24,8 @@ function OutfitConfiguration.GetLoadoutStores()
 end
 
 local function IsMountAvailable(mountID)
+    local spellID = ns.Constants.SPECIAL_MOUNT_SPELLS[mountID]
+    if spellID then return IsPlayerSpell(spellID) == true end
     if type(mountID) ~= "number" or not C_MountJournal then return false end
     local name, _, _, _, _, _, _, _, _, shouldHideOnChar, isCollected =
         C_MountJournal.GetMountInfoByID(mountID)

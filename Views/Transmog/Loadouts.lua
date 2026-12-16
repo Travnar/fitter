@@ -38,6 +38,8 @@ local function MountSummary(data, key)
     if data[key .. "NoMount"] then return "|cffff8080" .. L["No Mount"] .. "|r" end
     if data[key .. "Random"] then return L["Random"] end
     return SummarizeNames(data[key], function(mountID)
+        local spellID = ns.Constants.SPECIAL_MOUNT_SPELLS[mountID]
+        if spellID then return ns.Macro.SpellName(spellID) end
         return C_MountJournal and C_MountJournal.GetMountInfoByID(mountID)
     end)
 end

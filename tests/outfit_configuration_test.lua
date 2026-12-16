@@ -13,7 +13,7 @@ local function Setup()
     w.env.C_PetJournal = {
         PetIsSummonable = function(petGUID) return w.summonablePets[petGUID] == true end,
     }
-    w:Load({"Data/Defaults.lua", "Controllers/OutfitConfiguration.lua"})
+    w:Load({"Data/Defaults.lua", "Data/Mounts.lua", "Controllers/OutfitConfiguration.lua"})
     return w, w.ns.OutfitConfiguration
 end
 
@@ -62,4 +62,20 @@ T.test("the source is not changed or shared", function()
     local copy = Config.Copy(source)
     T.truthy(copy ~= source and copy.Emotes ~= source.Emotes, "deep copy")
     T.truthy(source.Emotes.wave.conditions.MOUNTED, "source intact")
+end)
+
+T.test("Apply keeps Soar and Running Wild when the character knows them", function()
+    local w, Config = Setup()
+    w.knownSpells[369536] = true
+    w.knownSpells[87840] = true
+    Config.Apply({Flying = {"soar"}, Ground = {"runningwild"}}, 3)
+    local data = w.env.FitterCharacterSaved.Outfit3
+    T.eq(data.Flying[1], "soar")
+    T.eq(data.Ground[1], "runningwild")
+end)
+
+T.test("Apply drops Soar for a character without it", function()
+    local w, Config = Setup()
+    Config.Apply({Flying = {"soar"}}, 3)
+    T.eq(#w.env.FitterCharacterSaved.Outfit3.Flying, 0)
 end)

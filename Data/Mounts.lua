@@ -29,6 +29,9 @@ ns.Constants.RENAMED_MOUNT_CONDITIONS = {
 -- Blizzard's mount type for mounts that can run, fly, and swim at mount speed.
 ns.Constants.MOUNT_TYPE_ALL_TERRAIN = 407
 
+-- Racial abilities that outfits list among their mounts by name.
+ns.Constants.SPECIAL_MOUNT_SPELLS = {soar = 369536, runningwild = 87840}
+
 function ns.Constants.GetMountExpansionKey(mountID)
     if type(mountID) ~= "number" then return nil end
     for _, exp in ipairs(ns.Constants.MOUNT_EXPANSIONS) do
