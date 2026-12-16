@@ -38,6 +38,18 @@ function ns.MarkMacroRefreshPending()
     ns.state.macroRefreshPending = true
 end
 
+-- Tells the player, once per combat, that a change they made reaches the
+-- macros when combat ends.
+function ns.NotifyCombatDeferral()
+    if ns.state.combatDeferralNotified then return end
+    ns.state.combatDeferralNotified = true
+    ns.Print(ns.L["Fitter will update your macros when combat ends."])
+end
+
+function ns.ClearCombatDeferral()
+    ns.state.combatDeferralNotified = false
+end
+
 -- Runs fn now, or marks the macro refresh pending when in combat.
 function ns.RunOutOfCombat(fn, ...)
     if InCombatLockdown() then

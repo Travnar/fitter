@@ -155,11 +155,13 @@ function UI_Transmog:ApplyOutfitConfiguration(source, outfitID)
     ns.Zones.RefreshCache()
     Fitter:RefreshFeatureEvents()
     if UI_Transmog:GetActiveOutfitID() == outfitID
-        and not InCombatLockdown() then
-        ns.Pet.Apply()
-        ns.Macro.UpdateForCurrentState()
-        ns.Macro.UpdateHearthstone()
-        ns.Macro.UpdateOutfitUpdateMacro()
+        and not ns.RunOutOfCombat(function()
+            ns.Pet.Apply()
+            ns.Macro.UpdateForCurrentState()
+            ns.Macro.UpdateHearthstone()
+            ns.Macro.UpdateOutfitUpdateMacro()
+        end) then
+        ns.NotifyCombatDeferral()
     end
     PlaySound(SOUNDKIT.UI_TRANSMOG_ITEM_CLICK)
 end

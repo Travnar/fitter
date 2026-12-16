@@ -269,6 +269,7 @@ end
 
 local function OnCombatEnded()
     local state = ns.state
+    ns.ClearCombatDeferral()
     ns.Emote.Trigger("COMBAT_END")
     if ns.Pet.ShouldDismissInInstance() then
         ns.Pet.Apply()

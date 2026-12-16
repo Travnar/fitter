@@ -621,11 +621,15 @@ function UI_Transmog:RefreshFeatureVisibility()
 end
 
 function UI_Transmog:RefreshActiveMountMacro(preferredMountID)
-    if InCombatLockdown() then return end
-
     local currentOutfitID = self:GetViewedOutfitID()
     local activeOutfitID = self:GetActiveOutfitID()
     if not currentOutfitID or currentOutfitID ~= activeOutfitID then return end
+
+    if InCombatLockdown() then
+        ns.MarkMacroRefreshPending()
+        ns.NotifyCombatDeferral()
+        return
+    end
 
     if ns.IsClassMountMacroEnabled() then
         ns.state.nextMountToSummon = preferredMountID or ns.Mount.SelectNext(false, ns.GetMountOutfitID())
