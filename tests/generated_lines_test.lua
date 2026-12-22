@@ -111,7 +111,7 @@ T.test("casts that only look like class or modifier lines stay", function()
         "/cast [nochanneling]Mind Flay",
         "/cast [noform:1]Battle Stance",
     }) do
-        T.eq(KeptMount("#showtooltip Gryphon\n/run FitM()\n" .. line), line, line)
+        T.eq(KeptMount("#showtooltip Gryphon\n" .. line .. "\n/run FitM()"), line, line)
     end
 end)
 
@@ -164,6 +164,49 @@ T.test("the player's own pet lines stay", function()
         "/stopmacro [@pet,dead]",
         "/cast [@pet,dead] Mend Pet\n/stopmacro [@pet,dead]",
     }) do
-        T.eq(KeptMount("#showtooltip Gryphon\n/run FitM()\n" .. line), line, line)
+        T.eq(KeptMount("#showtooltip Gryphon\n" .. line .. "\n/run FitM()"), line, line)
     end
+end)
+
+-- Fitter writes modifiers and pet lines before the summon or update line, and
+-- the player's kept lines come after it.
+
+T.test("the player's own modifier pair after the summon stays", function()
+    local own = "/cast [mod:shift]Charge\n/stopmacro [mod:shift]\n/say hi"
+    for _, summon in ipairs({
+        "/run FitM()",
+        "/run FitterMount()",
+        "/run if IsShiftKeyDown()then FitG()end\n/cast [nomod:shift]Soar",
+    }) do
+        T.contains(KeptMount("#showtooltip Gryphon\n" .. summon .. "\n" .. own), own, summon)
+    end
+end)
+
+T.test("the player's own pet lines after the summon or update stay", function()
+    local own = "/cast [nopet] Call Pet 1\n/cast Dismiss Pet\n/stopmacro [pet]"
+    T.eq(KeptMount("#showtooltip Gryphon\n/run FitM()\n" .. own), own)
+    for _, update in ipairs({"FitU", "FitterOutfitUpdate"}) do
+        T.eq(Kept("OUTFIT_UPDATE_MACRO_NAME", "/outfit 2\n/run FitU()",
+            "/cast [nopet] Call Pet 2\n/run FitHR()\n/run " .. update .. "()\n" .. own),
+            own, update)
+    end
+end)
+
+T.test("another setup's pair and pet lines go while the player's stay", function()
+    local own = "/cast [nopet] Call Pet 1\n/cast [mod:alt]Charge\n/stopmacro [mod:alt]"
+    T.eq(KeptMount("/cast [nopet] Call Pet 2\n/run FitHR()\n" .. BLINKS
+        .. "\n/run FitM()\n" .. own), own)
+end)
+
+T.test("another setup's lines before a summon without FitM are dropped", function()
+    T.eq(KeptMount("#showtooltip Soar\n/cast [nopet] Call Pet 2\n" .. BLINKS .. "\n/cast Soar"),
+        "/cast Soar")
+end)
+
+T.test("only one hearthstone line is taken", function()
+    T.eq(KeptHearth("#showtooltip\n/use item:140192\n/use item:54452"), "/use item:54452")
+    T.eq(Kept("HEARTHSTONE_MACRO_NAME", "#showtooltip\n/use item:6948",
+        "/use item:6948\n/use item:54452"), "/use item:54452")
+    -- Fitter's one line can also be Astral Recall alone.
+    T.contains(KeptHearth("/use Astral Recall\n/use item:54452"), "/use item:54452")
 end)

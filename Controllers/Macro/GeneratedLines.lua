@@ -56,6 +56,19 @@ local function IsHearthstoneLine(line)
     return usesItem and isLast
 end
 
+-- Fitter writes one /use line, so a second one is the player's. That line can
+-- be Astral Recall alone, which is not claimed because it names no item.
+local function MarkHearthstoneLine(lines, found)
+    local astralLine = "/use " .. Macro.SpellName(ASTRAL_RECALL_SPELL_ID, "Astral Recall")
+    for index, line in ipairs(lines) do
+        if line == astralLine then return end
+        if IsHearthstoneLine(line) then
+            found[index] = true
+            return
+        end
+    end
+end
+
 local function IsFishingLine(line)
     return line == "/cast Fishing"
         or line == "/cast " .. Macro.SpellName(FISHING_SPELL_ID, "Fishing")
@@ -102,6 +115,22 @@ local function MarkClassLines(lines, found)
     end
 end
 
+local ACTION_FUNCTIONS = {
+    FitM = true, FitG = true, FitU = true,
+    -- The names that older versions wrote.
+    FitterMount = true, FitterGroundMount = true, FitterOutfitUpdate = true,
+}
+
+-- Fitter writes modifiers and hunter pet lines before the line that summons or
+-- updates; the player's kept lines follow it. Returns the last index before
+-- that line, or the last line when the summon is a /cast and there is none.
+local function LastIndexBeforeAction(lines)
+    for index, line in ipairs(lines) do
+        if ACTION_FUNCTIONS[line:match("^%s*/run%s.*(Fit%a*)%(%)")] then return index - 1 end
+    end
+    return #lines
+end
+
 local function IsModifierStop(line, conditions)
     if line ~= "/stopmacro " .. table.concat(conditions) then return false end
     for _, condition in ipairs(conditions) do
@@ -116,7 +145,7 @@ end
 
 local function MarkModifierPairs(lines, found)
     if not ns.MountConditionals then return end
-    for index = 2, #lines do
+    for index = 2, LastIndexBeforeAction(lines) do
         local conditions = GetCastConditions(lines[index - 1])
         if conditions and IsModifierStop(lines[index], conditions) then
             found[index - 1], found[index] = true, true
@@ -130,8 +159,8 @@ local function MarkHunterPetLines(lines, found, stopsAfterDismiss)
     local names = ns.HunterPet and ns.HunterPet.GetMacroSpellNames
         and ns.HunterPet.GetMacroSpellNames()
     if not names then return end
-    for index, line in ipairs(lines) do
-        local nextLine = lines[index + 1]
+    for index = 1, LastIndexBeforeAction(lines) do
+        local line, nextLine = lines[index], lines[index + 1]
         if names.call[line:match("^/cast %[nopet%] (.+)$")] then
             found[index] = true
         elseif names.revive[line:match("^/cast %[@pet,dead%] (.+)$")] then
@@ -147,11 +176,9 @@ local function MarkHunterPetLines(lines, found, stopsAfterDismiss)
     end
 end
 
-local function MarkMatching(isGenerated)
-    return function(lines, found)
-        for index, line in ipairs(lines) do
-            if isGenerated(line) then found[index] = true end
-        end
+local function MarkFishingLines(lines, found)
+    for index, line in ipairs(lines) do
+        if IsFishingLine(line) then found[index] = true end
     end
 end
 
@@ -162,8 +189,8 @@ local MARKERS = {
         MarkHunterPetLines(lines, found, true)
     end,
     [Macro.OUTFIT_UPDATE_MACRO_NAME] = MarkHunterPetLines,
-    [Macro.HEARTHSTONE_MACRO_NAME] = MarkMatching(IsHearthstoneLine),
-    [Macro.FISHING_MACRO_NAME] = MarkMatching(IsFishingLine),
+    [Macro.HEARTHSTONE_MACRO_NAME] = MarkHearthstoneLine,
+    [Macro.FISHING_MACRO_NAME] = MarkFishingLines,
 }
 
 -- Returns the indexes, as a set, of the lines Fitter wrote on another setup.
