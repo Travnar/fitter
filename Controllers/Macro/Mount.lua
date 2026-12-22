@@ -124,10 +124,16 @@ end
 -- The sections of the mount macro (see Macro.ComposeBody) and its icon.
 local function BuildMountSpec(mountID)
     local tooltip, action, icon = ResolveMountAction(mountID, Macro.ShouldShowMountTooltip())
+    local conditionals, leftOutModifiers
+    if ns.MountConditionals then
+        conditionals, leftOutModifiers =
+            ns.MountConditionals.GetMacroLines(Macro.MAX_BODY_LENGTH - #action)
+    end
     return {
         tooltip = tooltip,
         -- Conditionals come first so they take precedence over every mount option.
-        conditionals = ns.MountConditionals and ns.MountConditionals.GetMacroLines(),
+        conditionals = conditionals,
+        leftOutModifiers = leftOutModifiers,
         outfit = Macro.GetOutfitMacroPrefix(),
         action = action,
     }, icon

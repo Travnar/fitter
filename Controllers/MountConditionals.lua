@@ -202,24 +202,48 @@ local function ActionText(entry)
     return (info and info.name) or entry.name
 end
 
--- Ground Mount entries are handled by FitM()/FitG() further down the macro.
-local function BuildMacroLines(list)
+local function BuildMacroLines(entries, count)
+    if count == 0 then return "" end
     local casts, stops = {}, {}
-    for _, entry in ipairs(list) do
+    for index = 1, count do
+        local entry = entries[index]
         local condition = CONDITION_BY_KEY[entry.condition]
-        if condition.macro and entry.kind ~= "ground" then
-            casts[#casts + 1] = "[" .. condition.macro .. "]" .. ActionText(entry)
-            stops[#stops + 1] = "[" .. condition.macro .. "]"
-        end
+        casts[index] = "[" .. condition.macro .. "]" .. ActionText(entry)
+        stops[index] = "[" .. condition.macro .. "]"
     end
-    if #casts == 0 then return "" end
     return "/cast " .. table.concat(casts, ";") .. "\n"
         .. "/stopmacro " .. table.concat(stops) .. "\n"
 end
 
+local function EntryLabel(entry)
+    local name = entry.kind == "toy" and entry.name or ActionText(entry)
+    return L[Conditionals.GetConditionLabel(entry.condition)] .. ": " .. name
+end
+
 -- Lines placed ahead of the mount summon in the mount macro and key binding.
-function Conditionals.GetMacroLines()
-    return BuildMacroLines(GetEffectiveList())
+-- Entries that do not fit in maxLength are left out last first; the second
+-- return value labels them.
+function Conditionals.GetMacroLines(maxLength)
+    local entries = {}
+    for _, entry in ipairs(GetEffectiveList()) do
+        -- Ground Mount entries are handled by FitM()/FitG() further down the macro.
+        if CONDITION_BY_KEY[entry.condition].macro and entry.kind ~= "ground" then
+            entries[#entries + 1] = entry
+        end
+    end
+
+    local count = #entries
+    local text = BuildMacroLines(entries, count)
+    while maxLength and count > 0 and #text > maxLength do
+        count = count - 1
+        text = BuildMacroLines(entries, count)
+    end
+
+    local leftOut = {}
+    for index = count + 1, #entries do
+        leftOut[#leftOut + 1] = EntryLabel(entries[index])
+    end
+    return text, leftOut
 end
 
 -- Modifier keys ("shift", "ctrl", "alt") set to summon the outfit's ground mount.
@@ -251,6 +275,16 @@ local function GetFallingEntry()
     return nil
 end
 
+-- The key binding's macrotext while falling, and the modifiers left out of it;
+-- nil when no falling entry is in effect.
+function Conditionals.BuildFallingBody()
+    local entry = GetFallingEntry()
+    if not entry then return nil end
+    local cast = "/cast " .. ActionText(entry)
+    local lines, leftOut = Conditionals.GetMacroLines(ns.Macro.MAX_BODY_LENGTH - #cast)
+    return lines .. cast, leftOut
+end
+
 local active = false
 local fallingSince = nil
 
@@ -261,9 +295,8 @@ local function SetFallingActive(value)
     if InCombatLockdown() or not ns.MountButton then return end
     local body
     if value then
-        local entry = GetFallingEntry()
-        if not entry then return end
-        body = Conditionals.GetMacroLines() .. "/cast " .. ActionText(entry)
+        body = Conditionals.BuildFallingBody()
+        if not body then return end
     else
         body = ns.state.mountButtonBody or "/run FitM()"
     end

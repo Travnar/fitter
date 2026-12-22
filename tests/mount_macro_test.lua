@@ -290,3 +290,82 @@ T.test("EnsureMount creates the macro with the real body and stores it", functio
     Macro.UpdateMacroForMount(MOUNT_ID)
     T.eq(w:MacroBody(Macro.MOUNT_MACRO_NAME), body)
 end)
+
+local function SetupModifiers()
+    local w, Macro = SetupUpdate()
+    local list = {}
+    for _, key in ipairs({"shift", "ctrl", "alt"}) do
+        list[#list + 1] = {condition = key, kind = "spell", id = 1953, name = "Blink"}
+    end
+    w.env.FitterCharacterSaved.MountConditionals = list
+    w.knownSpells[1953] = true
+    w.outfits = {{outfitID = 5}, {outfitID = 7}}
+    w.ns.state.currentZoneOutfitID = 7
+    return w, Macro
+end
+
+local function UseClass(w, class, option)
+    w.ns.state.playerClass = class
+    w.env.FitterSaved[option] = true
+end
+
+local CLASS_CASES = {
+    {name = "Druid with Mount Form", body = "GetDruidMacroBody", setup = function(w)
+        UseClass(w, "DRUID", "UseDruidMacro")
+        w.knownSpells[210053] = true
+    end},
+    {name = "Druid with Mount Form, Cyrillic", body = "GetDruidMacroBody", setup = function(w)
+        UseClass(w, "DRUID", "UseDruidMacro")
+        w.knownSpells[210053] = true
+        w.spells[768] = {name = "Облик кошки"}
+        w.spells[783] = {name = "Походный облик"}
+        w.spells[210053] = {name = "Облик скакуна"}
+    end},
+    {name = "Druid without Mount Form", body = "GetDruidMacroBody", setup = function(w)
+        UseClass(w, "DRUID", "UseDruidMacro")
+    end},
+    {name = "Forever druid", body = "GetDruidMacroBody", setup = function(w)
+        UseClass(w, "DRUID", "UseDruidMacro")
+        w.ns.Features.DruidMountForm = false
+        w.shapeshiftForms = {5487, 1066, 768, 783}
+    end},
+    {name = "Shaman", body = "GetShamanMacroBody", setup = function(w)
+        UseClass(w, "SHAMAN", "UseShamanMacro")
+        w.spells[2645] = {name = string.rep("w", 60)}
+    end},
+    {name = "Monk", body = "GetMonkMacroBody", setup = function(w)
+        UseClass(w, "MONK", "UseMonkMacro")
+        w.spells[125883] = {name = string.rep("z", 60)}
+    end},
+}
+
+T.test("class macros fit with a full set of modifiers", function()
+    for index, case in ipairs(CLASS_CASES) do
+        local w, Macro = SetupModifiers()
+        case.setup(w)
+        Macro.UpdateMacroForMount(MOUNT_ID)
+        local classBody = Macro[case.body]()
+        for _, body in ipairs({w:MacroBody(Macro.MOUNT_MACRO_NAME),
+            w.ns.MountButton:GetAttribute("macrotext")}) do
+            local shown = case.name .. ": " .. T.Show(body)
+            T.atMost(#body, 255, case.name .. " length")
+            T.truthy(body:sub(-#classBody) == classBody, "class body is whole, " .. shown)
+            local _, casts = (body:match("/cast (%[mod:[^\n]+)") or ""):gsub("%[mod:", "")
+            local _, stops = (body:match("/stopmacro (%[mod:[^\n]+)") or ""):gsub("%[mod:", "")
+            T.eq(casts, stops, "every cast has its stop, " .. shown)
+            if index == 1 then
+                T.contains(body, "[mod:ctrl]Blink")
+                T.notContains(body, "[mod:alt]")
+            end
+        end
+    end
+end)
+
+T.test("a mount update reports the modifiers it left out", function()
+    local w, Macro = SetupModifiers()
+    CLASS_CASES[1].setup(w)
+    local dropped
+    Macro.Write = function(_, _, _, _, _, _, writeDropped) dropped = writeDropped end
+    Macro.UpdateMacroForMount(MOUNT_ID)
+    T.eq(table.concat(dropped.modifiers, ","), "Alt: Blink")
+end)

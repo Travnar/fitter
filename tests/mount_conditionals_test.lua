@@ -59,3 +59,46 @@ T.test("ground mount and falling entries add no /cast lines", function()
     w.knownSpells[130] = true
     T.eq(Conditionals.GetMacroLines(), "")
 end)
+
+local function ThreeBlinks(extra)
+    local list = {}
+    for _, key in ipairs({"shift", "ctrl", "alt"}) do
+        list[#list + 1] = {condition = key, kind = "spell", id = 1953, name = "Blink"}
+    end
+    list[#list + 1] = extra
+    local w, Conditionals = Setup(list)
+    w.knownSpells[1953], w.knownSpells[130] = true, true
+    return w, Conditionals
+end
+
+T.test("modifiers that do not fit are left out last first", function()
+    local _, Conditionals = ThreeBlinks()
+    local text, leftOut = Conditionals.GetMacroLines(72)
+    T.eq(text, "/cast [mod:shift]Blink;[mod:ctrl]Blink\n/stopmacro [mod:shift][mod:ctrl]\n")
+    T.eq(table.concat(leftOut, ","), "Alt: Blink")
+    text, leftOut = Conditionals.GetMacroLines(71)
+    T.eq(text, "/cast [mod:shift]Blink\n/stopmacro [mod:shift]\n")
+    T.eq(table.concat(leftOut, ","), "Ctrl: Blink,Alt: Blink")
+    text, leftOut = Conditionals.GetMacroLines(10)
+    T.eq(text, "")
+    T.eq(#leftOut, 3)
+end)
+
+T.test("nothing is left out without a length limit", function()
+    local _, Conditionals = ThreeBlinks()
+    local _, leftOut = Conditionals.GetMacroLines()
+    T.eq(#leftOut, 0)
+end)
+
+T.test("the falling body fits and keeps its ability", function()
+    local name = string.rep("s", 200)
+    local _, Conditionals = ThreeBlinks({condition = "falling", kind = "spell", id = 130, name = name})
+    local body, leftOut = Conditionals.BuildFallingBody()
+    T.eq(body, "/cast [mod:shift]Blink\n/stopmacro [mod:shift]\n/cast " .. name)
+    T.eq(#leftOut, 2)
+end)
+
+T.test("there is no falling body without a falling entry", function()
+    local _, Conditionals = ThreeBlinks()
+    T.eq(Conditionals.BuildFallingBody(), nil)
+end)

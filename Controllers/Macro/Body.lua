@@ -2,7 +2,7 @@ local addonName, ns = ...
 
 local Macro = ns.Macro
 
-local MAX_BODY_LENGTH = 255
+Macro.MAX_BODY_LENGTH = 255
 
 -- Lines in the order they appear in a macro. When the body is too long, the
 -- lines with the highest priority number are left out first, so the action
@@ -29,7 +29,8 @@ local function AddPart(parts, text, section, offset)
 end
 
 -- spec holds the text for each section (see SECTIONS); every one but action
--- is optional. reserved is the length kept free for the player's own lines.
+-- is optional. spec.leftOutModifiers is passed through as dropped.modifiers.
+-- reserved is the length kept free for the player's own lines.
 function Macro.ComposeBody(spec, reserved)
     local parts = {}
     for _, section in ipairs(SECTIONS) do
@@ -54,7 +55,7 @@ function Macro.ComposeBody(spec, reserved)
 
     local length = 0
     for _, part in ipairs(byPriority) do
-        local limit = MAX_BODY_LENGTH - (part.yields and reserved or 0)
+        local limit = Macro.MAX_BODY_LENGTH - (part.yields and reserved or 0)
         local newLength = length + #part.text + (length > 0 and 1 or 0)
         if newLength <= limit or part.priority == 1 then
             part.kept = true
@@ -62,7 +63,7 @@ function Macro.ComposeBody(spec, reserved)
         end
     end
 
-    local lines, dropped = {}, {}
+    local lines, dropped = {}, {modifiers = spec.leftOutModifiers}
     for _, part in ipairs(parts) do
         if part.kept then
             lines[#lines + 1] = part.text
