@@ -116,6 +116,7 @@ local strings = {
     "Outfit Update Macro",
     "Outfit Window Macro",
     "Character Outfit Update Macro",
+    "Uses %d of %d characters.",
     "Displays the transmog window without gear slots to adjust Fitter outfit configurations.",
     "Open Outfit Window",
     "Click to open the outfit window.",

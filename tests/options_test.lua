@@ -283,3 +283,13 @@ T.test("a macro row names the key bound to the same action", function()
     T.truthy(FindInitializer(fake, "button", "Outfit Mount Macro (CTRL-M)"), "row name")
     T.truthy(FindInitializer(fake, "button", "Outfit Hearthstone Macro"), "unbound row name")
 end)
+
+T.test("a macro row's tooltip shows the space used", function()
+    local w, fake = Setup()
+    local row = FindInitializer(fake, "button", "Outfit Mount Macro")
+    T.notContains(row.data.tooltip(), "of 255")
+    w:AddMacro(w.ns.Macro.MOUNT_MACRO_NAME, string.rep("a", 212))
+    T.contains(row.data.tooltip(), "\n\nUses 212 of 255 characters.")
+    w.MacroAt(w.ns.Macro.MOUNT_MACRO_NAME).body = "/run FitM()"
+    T.contains(row.data.tooltip(), "Uses 11 of 255 characters.")
+end)

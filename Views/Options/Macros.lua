@@ -11,7 +11,7 @@ local function GetMacroRows()
             label = L["Outfit Mount Macro"],
             tooltip = L["Creates a macro that summons a mount based on your current outfit or zone you are in."],
             create = Macro.EnsureMount,
-            binding = "CLICK FitterMountButton:LeftButton",
+            binding = Macro.MOUNT_BINDING,
         },
         {
             name = Macro.HEARTHSTONE_MACRO_NAME,
@@ -93,6 +93,16 @@ local function ButtonText(row)
     end
 end
 
+local function Tooltip(row)
+    return function()
+        local index = Exists(row) and FindIndex(row)
+        if not index then return row.tooltip end
+        local length = #(GetMacroBody(index) or "")
+        return row.tooltip .. "\n\n" .. string.format(L["Uses %d of %d characters."],
+            length, ns.Macro.MAX_BODY_LENGTH)
+    end
+end
+
 local function OnClick(row)
     return function(button)
         if InCombatLockdown() then
@@ -141,7 +151,7 @@ function UI_Options:BuildMainPage(category, layout)
             .. " the macro is updated for different outfits, zones, etc."])
     for _, row in ipairs(GetMacroRows()) do
         local initializer = UI_Options.AddButton(layout, RowName(row), ButtonText(row),
-            OnClick(row), row.tooltip)
+            OnClick(row), Tooltip(row))
         macroRows[#macroRows + 1] = {row = row, initializer = initializer}
     end
 end
