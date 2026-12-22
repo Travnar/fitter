@@ -65,7 +65,8 @@ Approved by the author on 2026-12-22. Each later release gets its own design.
 - The "All ..." options, now recognised by the English prefix "All ", are recognised by ID: 1, 3, 13, 18, 20, 32 and 37.
 - One helper finds an option by ID and replaces the repeated nested loops in `ZoneSituations.lua`.
 - The warning in the Conditions tooltip shows the game's own option name. If the option can't be found, it uses Fitter's current text.
-- Saved data keeps its `rest` and `world` keys, so nothing is migrated.
+- Saved data keeps its `rest` and `world` keys.
+- Added while planning: on non-English clients, older versions recorded a situation as off when they couldn't find it. Those records are cleared once per character, so removing a zone can't turn off a situation the player chose.
 
 ### Bringing the branch up to date
 
