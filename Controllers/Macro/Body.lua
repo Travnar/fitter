@@ -7,13 +7,12 @@ Macro.MAX_BODY_LENGTH = 255
 -- Lines in the order they appear in a macro. When the body is too long, the
 -- lines with the highest priority number are left out first, so the action
 -- (the mount summon or outfit update) is never the line that is lost.
--- split lets a group lose single lines; yields makes room for the player's
--- own lines.
+-- split lets a group lose single lines.
 local SECTIONS = {
-    {key = "tooltip", priority = 7, yields = true},
-    {key = "cancel", priority = 5, yields = true, split = true},
-    {key = "toys", priority = 6, yields = true, split = true},
-    {key = "hunterPet", priority = 4, yields = true},
+    {key = "tooltip", priority = 7},
+    {key = "cancel", priority = 5, split = true},
+    {key = "toys", priority = 6, split = true},
+    {key = "hunterPet", priority = 4},
     {key = "conditionals", priority = 2},
     {key = "outfit", priority = 3},
     {key = "action", priority = 1},
@@ -24,17 +23,23 @@ local function AddPart(parts, text, section, offset)
         text = text,
         key = section.key,
         priority = section.priority + offset,
-        yields = section.yields,
     }
 end
 
 -- spec holds the text for each section (see SECTIONS); every one but action
--- is optional. spec.leftOutModifiers is passed through as dropped.modifiers.
--- reserved is the length kept free for the player's own lines.
+-- is optional. conditionals can also be a function that takes the length it may
+-- use and returns its text and the modifiers left out (dropped.modifiers).
+-- reserved is the length kept free for the player's own lines, which only the
+-- action may use.
 function Macro.ComposeBody(spec, reserved)
+    local available = Macro.MAX_BODY_LENGTH - (reserved or 0)
+    local leftOutModifiers
     local parts = {}
     for _, section in ipairs(SECTIONS) do
         local text = spec[section.key]
+        if type(text) == "function" then
+            text, leftOutModifiers = text(available - #spec.action)
+        end
         text = text and text:gsub("\n+$", "") or ""
         if text ~= "" then
             if section.split then
@@ -55,15 +60,14 @@ function Macro.ComposeBody(spec, reserved)
 
     local length = 0
     for _, part in ipairs(byPriority) do
-        local limit = Macro.MAX_BODY_LENGTH - (part.yields and reserved or 0)
         local newLength = length + #part.text + (length > 0 and 1 or 0)
-        if newLength <= limit or part.priority == 1 then
+        if newLength <= available or part.priority == 1 then
             part.kept = true
             length = newLength
         end
     end
 
-    local lines, dropped = {}, {modifiers = spec.leftOutModifiers}
+    local lines, dropped = {}, {modifiers = leftOutModifiers}
     for _, part in ipairs(parts) do
         if part.kept then
             lines[#lines + 1] = part.text

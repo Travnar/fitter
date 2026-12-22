@@ -337,8 +337,35 @@ T.test("compose drops the tooltip, then toys, before anything else", function()
     }
     T.eq(Macro.ComposeBody(spec),
         "/use item:10001\n/use item:10002\n/cast Call Pet 1\n" .. conditionals .. "\n/outfit 2\n/run FitM()")
-    -- Room kept for the player's lines comes out of the optional lines only.
     T.eq(Macro.ComposeBody(spec, 45), conditionals .. "\n/outfit 2\n/run FitM()")
+end)
+
+T.test("compose keeps the player's room free from everything but the action", function()
+    local _, Macro = Setup()
+    local spec = {
+        action = "/run FitM()",
+        outfit = "/outfit 2",
+        conditionals = "/cast [mod:shift]Blink\n/stopmacro [mod:shift]",
+    }
+    local body, dropped = Macro.ComposeBody(spec, 235)
+    T.eq(body, "/run FitM()")
+    T.eq(table.concat(dropped, ","), "conditionals,outfit")
+    T.eq(Macro.ComposeBody(spec, 234), "/outfit 2\n/run FitM()")
+    T.eq(Macro.ComposeBody(spec, 300), "/run FitM()")
+end)
+
+T.test("compose fits modifiers beside the action and the player's room", function()
+    local _, Macro = Setup()
+    local asked
+    local _, dropped = Macro.ComposeBody({
+        action = "/run FitM()",
+        conditionals = function(maxLength)
+            asked = maxLength
+            return "", {"Alt: Blink"}
+        end,
+    }, 40)
+    T.eq(asked, 255 - 40 - 11)
+    T.eq(table.concat(dropped.modifiers, ","), "Alt: Blink")
 end)
 
 T.test("compose keeps the action when the lines before it are too long", function()

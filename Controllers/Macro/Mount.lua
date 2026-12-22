@@ -126,16 +126,10 @@ end
 -- The sections of the mount macro (see Macro.ComposeBody) and its icon.
 local function BuildMountSpec(mountID)
     local tooltip, action, icon = ResolveMountAction(mountID, Macro.ShouldShowMountTooltip())
-    local conditionals, leftOutModifiers
-    if ns.MountConditionals then
-        conditionals, leftOutModifiers =
-            ns.MountConditionals.GetMacroLines(Macro.MAX_BODY_LENGTH - #action)
-    end
     return {
         tooltip = tooltip,
         -- Conditionals come first so they take precedence over every mount option.
-        conditionals = conditionals,
-        leftOutModifiers = leftOutModifiers,
+        conditionals = ns.MountConditionals and ns.MountConditionals.GetMacroLines,
         outfit = Macro.GetOutfitMacroPrefix(),
         action = action,
     }, icon
@@ -158,7 +152,8 @@ function Macro.UpdateMacroForMount(mountID, outfitIDOverride)
     local resolvedToyOutfitID = outfitIDOverride or ns.GetMountOutfitID()
         or activeOutfitID or ns.state.outfitUpdateResolvedID
 
-    -- Built once so the macro and the key binding share any random roll.
+    -- Built once so the macro and the key binding share any random roll. The
+    -- modifiers are fitted to each, as only the macro holds the player's lines.
     local spec, icon = BuildMountSpec(mountID)
     spec.hunterPet = ns.HunterPet and ns.HunterPet.GetMountMacroLines(resolvedToyOutfitID)
     spec.cancel = ns.Toy and ns.Toy.GetCancelLines(resolvedToyOutfitID)
@@ -175,8 +170,8 @@ function Macro.UpdateMacroForMount(mountID, outfitIDOverride)
     if ns.MountButton then
         spec.tooltip = nil
         local btnBody, dropped = Macro.ComposeBody(spec)
-        ns.state.mountLeftOutCount = #(spec.leftOutModifiers or {})
-        -- A macro of the same name has already reported the same loss.
+        ns.state.mountLeftOutCount = #(dropped.modifiers or {})
+        -- The macro has less room than the key, so it has reported any loss.
         if not hasMacro and GetBindingKey(Macro.MOUNT_BINDING) then
             Macro.WarnIfFull(ns.L["Summon Mount"], dropped, nil, true)
         end

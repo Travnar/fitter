@@ -415,3 +415,50 @@ T.test("a mount update remembers how many modifiers the key left out", function(
     Macro.UpdateMacroForMount(MOUNT_ID)
     T.eq(w.ns.state.mountLeftOutCount, 1)
 end)
+
+local function Keybind(w)
+    return w.ns.MountButton:GetAttribute("macrotext")
+end
+
+-- A warrior and a druid of one account share the mount macro.
+local function SetupSharedMacro()
+    local w, Macro = SetupUpdate()
+    w.env.FitterSaved.CancelNonOutfitToys = false
+    w.env.FitterSaved.UseDruidMacro = true
+    w.ns.HunterPet = nil
+    w:SetOutfit(7, {})
+    local list = {}
+    for _, key in ipairs({"shift", "ctrl", "alt"}) do
+        list[#list + 1] = {condition = key, kind = "spell", id = 1953, name = "Blink"}
+    end
+    w.env.FitterSaved.MountConditionals = list
+    local function PlayAs(class)
+        w.ns.state.playerClass = class
+        w.knownSpells = class == "DRUID" and {[1953] = true, [210053] = true} or {}
+        Macro.UpdateMacroForMount(MOUNT_ID)
+        local body = w:MacroBody(Macro.MOUNT_MACRO_NAME)
+        T.atMost(#body, 255, class .. " macro length")
+        T.atMost(#Keybind(w), 255, class .. " key length")
+        return body
+    end
+    return w, Macro, PlayAs
+end
+
+T.test("a druid's modifiers never push out another character's own lines", function()
+    local w, Macro, PlayAs = SetupSharedMacro()
+    PlayAs("WARRIOR")
+    local macro = w.MacroAt(Macro.MOUNT_MACRO_NAME)
+    local ownLines = "\n/cast Battle Shout\n/say hello"
+    macro.body = macro.body .. ownLines
+    for _ = 1, 2 do
+        T.eq(PlayAs("DRUID"), "/cast [mod:shift]Blink\n/stopmacro [mod:shift]\n"
+            .. Macro.GetDruidMacroBody() .. ownLines)
+        T.eq(Keybind(w), "/cast [mod:shift]Blink;[mod:ctrl]Blink\n"
+            .. "/stopmacro [mod:shift][mod:ctrl]\n" .. Macro.GetDruidMacroBody())
+        T.eq(w.ns.state.mountLeftOutCount, 1)
+        T.eq(PlayAs("WARRIOR"), "#showtooltip Swift Horse\n/run FitM()" .. ownLines)
+    end
+    T.eq(#w.printed, 1)
+    T.contains(w.printed[1], "macro is full")
+    T.contains(w.printed[1], "left out Ctrl: Blink, Alt: Blink.")
+end)
