@@ -285,8 +285,8 @@ function Conditionals.BuildFallingBody()
     return lines .. cast, leftOut
 end
 
--- The falling body can leave out more modifiers than the mount key usually
--- does; only that extra loss is news.
+-- Reports only when falling leaves out more modifiers than the mount key
+-- usually does. The message then lists everything the falling key leaves out.
 function Conditionals.WarnFallingFull(leftOut)
     if #leftOut <= ns.state.mountLeftOutCount
         or not GetBindingKey(ns.Macro.MOUNT_BINDING) then return end

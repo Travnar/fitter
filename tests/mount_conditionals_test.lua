@@ -84,6 +84,17 @@ T.test("modifiers that do not fit are left out last first", function()
     T.eq(#leftOut, 3)
 end)
 
+T.test("a character modifier outlasts an account one", function()
+    local w, Conditionals = Setup(
+        {{condition = "alt", kind = "spell", id = 1953, name = "Blink"}},
+        {{condition = "shift", kind = "spell", id = 1953, name = "Blink"}})
+    w.knownSpells[1953] = true
+    local one = "/cast [mod:alt]Blink\n/stopmacro [mod:alt]\n"
+    local text, leftOut = Conditionals.GetMacroLines(#one)
+    T.eq(text, one)
+    T.eq(table.concat(leftOut, ","), "Shift: Blink")
+end)
+
 T.test("nothing is left out without a length limit", function()
     local _, Conditionals = ThreeBlinks()
     local _, leftOut = Conditionals.GetMacroLines()

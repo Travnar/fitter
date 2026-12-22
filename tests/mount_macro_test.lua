@@ -313,34 +313,34 @@ local CLASS_CASES = {
     {name = "Druid with Mount Form", body = "GetDruidMacroBody", setup = function(w)
         UseClass(w, "DRUID", "UseDruidMacro")
         w.knownSpells[210053] = true
-    end},
+    end, kept = "shift,ctrl"},
     {name = "Druid with Mount Form, Cyrillic", body = "GetDruidMacroBody", setup = function(w)
         UseClass(w, "DRUID", "UseDruidMacro")
         w.knownSpells[210053] = true
         w.spells[768] = {name = "Облик кошки"}
         w.spells[783] = {name = "Походный облик"}
         w.spells[210053] = {name = "Облик скакуна"}
-    end},
+    end, kept = ""},
     {name = "Druid without Mount Form", body = "GetDruidMacroBody", setup = function(w)
         UseClass(w, "DRUID", "UseDruidMacro")
-    end},
+    end, kept = "shift,ctrl,alt"},
     {name = "Forever druid", body = "GetDruidMacroBody", setup = function(w)
         UseClass(w, "DRUID", "UseDruidMacro")
         w.ns.Features.DruidMountForm = false
         w.shapeshiftForms = {5487, 1066, 768, 783}
-    end},
+    end, kept = "shift,ctrl,alt"},
     {name = "Shaman", body = "GetShamanMacroBody", setup = function(w)
         UseClass(w, "SHAMAN", "UseShamanMacro")
         w.spells[2645] = {name = string.rep("w", 60)}
-    end},
+    end, kept = "shift,ctrl,alt"},
     {name = "Monk", body = "GetMonkMacroBody", setup = function(w)
         UseClass(w, "MONK", "UseMonkMacro")
         w.spells[125883] = {name = string.rep("z", 60)}
-    end},
+    end, kept = "shift,ctrl,alt"},
 }
 
 T.test("class macros fit with a full set of modifiers", function()
-    for index, case in ipairs(CLASS_CASES) do
+    for _, case in ipairs(CLASS_CASES) do
         local w, Macro = SetupModifiers()
         case.setup(w)
         Macro.UpdateMacroForMount(MOUNT_ID)
@@ -353,10 +353,11 @@ T.test("class macros fit with a full set of modifiers", function()
             local _, casts = (body:match("/cast (%[mod:[^\n]+)") or ""):gsub("%[mod:", "")
             local _, stops = (body:match("/stopmacro (%[mod:[^\n]+)") or ""):gsub("%[mod:", "")
             T.eq(casts, stops, "every cast has its stop, " .. shown)
-            if index == 1 then
-                T.contains(body, "[mod:ctrl]Blink")
-                T.notContains(body, "[mod:alt]")
+            local kept = {}
+            for key in (body:match("/cast (%[mod:[^\n]+)") or ""):gmatch("%[mod:(%a+)%]Blink") do
+                kept[#kept + 1] = key
             end
+            T.eq(table.concat(kept, ","), case.kept, "modifiers kept, " .. shown)
         end
     end
 end)
