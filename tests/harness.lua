@@ -225,6 +225,7 @@ function T.NewWorld()
 
     env.InCombatLockdown = function() return w.inCombat end
     env.GetTime = function() return w.time end
+    env.GetLocale = function() return w.locale or "enUS" end
     env.UnitClass = function() return nil, w.playerClass end
     env.GetBindingKey = function(command) return w.bindings[command] end
     env.IsPlayerSpell = function(spellID) return w.knownSpells[spellID] == true end

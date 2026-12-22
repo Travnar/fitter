@@ -138,7 +138,7 @@ end
 local function GetOutfitSituationWarnings(mapID, associatedOutfitIDs)
     local warnings = {}
     local situation = ns.Zones.GetZoneSituation(mapID)
-    local targetName = situation == "rest" and "Rest Area" or "World"
+    local targetName = ns.Zones.GetSituationName(situation)
     local hasSituation = {}
 
     if UI_Transmog.CacheViewedZoneSituations then

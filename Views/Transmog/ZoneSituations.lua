@@ -9,6 +9,20 @@ local MAJOR_ZONES = ns.Zones.MAJOR_ZONES
 local BIOME_GROUPS = ns.Zones.BIOME_GROUPS
 local EXPANSION_ZONES = ns.Zones.EXPANSION_ZONES
 local CONTINENT_ZONES = ns.Zones.CONTINENT_ZONES
+local SITUATION_IDS = ns.Constants.SITUATION_IDS
+local DEFAULT_SITUATION_IDS = ns.Constants.DEFAULT_SITUATION_IDS
+
+local function FindOption(categoryData, situation)
+    return ns.Zones.FindSituationOption(categoryData, SITUATION_IDS[situation])
+end
+
+local function IsOptionActive(optionData)
+    -- GetOutfitSituation is authoritative; optionData.value may not reflect the
+    -- outfit's configuration.
+    return C_TransmogOutfitInfo.GetOutfitSituation
+        and C_TransmogOutfitInfo.GetOutfitSituation(optionData.option)
+        and true or false
+end
 
 function UI_Transmog:CacheViewedZoneSituations()
     if not C_TransmogOutfitInfo
@@ -27,18 +41,9 @@ function UI_Transmog:CacheViewedZoneSituations()
         or C_TransmogOutfitInfo.GetOutfitSituationsEnabled()
     local state = { rest = false, world = false }
     if enabled then
-        for _, category in ipairs(categoryData) do
-            for _, group in ipairs(category.groupData) do
-                for _, optionData in ipairs(group.optionData) do
-                    local situation = optionData.name == "Rest Area" and "rest"
-                        or optionData.name == "World" and "world" or nil
-                    if situation then
-                        state[situation] =
-                            C_TransmogOutfitInfo.GetOutfitSituation(
-                                optionData.option) and true or false
-                    end
-                end
-            end
+        for situation in pairs(state) do
+            local optionData = FindOption(categoryData, situation)
+            if optionData then state[situation] = IsOptionActive(optionData) end
         end
     end
     data.ZoneSituationState = state
@@ -55,30 +60,18 @@ end)
 
 
 -- Captures the current state of a situation type for an outfit before Fitter enables it.
--- Only captures once per situation type per outfit; does nothing if already captured.
+-- Only captures once per situation type per outfit; does nothing if already captured
+-- or if the client does not offer the situation.
 local function CaptureBaselineIfNeeded(outfitID, situation, categoryData)
-    if not ns.Settings.GetOutfitData(outfitID) then return end
     local outfitData = ns.Settings.GetOutfitData(outfitID)
+    if not outfitData then return end
+    local optionData = FindOption(categoryData, situation)
+    if not optionData then return end
     if not outfitData.SituationBaseline then
         outfitData.SituationBaseline = {}
     end
     if outfitData.SituationBaseline[situation] ~= nil then return end  -- already captured
-
-    local targetName = situation == "rest" and "Rest Area" or "World"
-    for _, category in ipairs(categoryData) do
-        for _, group in ipairs(category.groupData) do
-            for _, optData in ipairs(group.optionData) do
-                if optData.name == targetName then
-                    -- Use GetOutfitSituation for the authoritative state; optData.value may not reflect outfit config
-                    local isActive = C_TransmogOutfitInfo.GetOutfitSituation
-                        and C_TransmogOutfitInfo.GetOutfitSituation(optData.option)
-                    outfitData.SituationBaseline[situation] = isActive and true or false
-                    return
-                end
-            end
-        end
-    end
-    outfitData.SituationBaseline[situation] = false  -- option not found; assume disabled
+    outfitData.SituationBaseline[situation] = IsOptionActive(optionData)
 end
 
 function UI_Transmog:UpdateZoneSituation(mapID, enable)
@@ -109,37 +102,16 @@ function UI_Transmog:UpdateZoneSituation(mapID, enable)
             end
         end
 
-        -- Check if the target situation is already active; if so, skip all API calls
-        -- to avoid potentially destructive re-commits that could wipe other configured situations
-        local targetName = ns.Zones.GetZoneSituation(mapID) == "rest" and "Rest Area" or "World"
-        for _, category in ipairs(categoryData) do
-            for _, group in ipairs(category.groupData) do
-                for _, optData in ipairs(group.optionData) do
-                    if optData.name == targetName then
-                        local isActive = C_TransmogOutfitInfo.GetOutfitSituation
-                            and C_TransmogOutfitInfo.GetOutfitSituation(optData.option)
-                        if isActive then
-                            return  -- Already enabled; nothing to do
-                        end
-                    end
-                end
-            end
-        end
+        local target = FindOption(categoryData, ns.Zones.GetZoneSituation(mapID))
+        -- Skip all API calls when the situation is already active, to avoid potentially
+        -- destructive re-commits that could wipe other configured situations
+        if not target or IsOptionActive(target) then return end
 
         if outfitID and C_TransmogOutfitInfo.SetOutfitSituationsEnabled then
             C_TransmogOutfitInfo.SetOutfitSituationsEnabled(true)
         end
-        for _, category in ipairs(categoryData) do
-            for _, group in ipairs(category.groupData) do
-                for _, optData in ipairs(group.optionData) do
-                    if optData.name == targetName then
-                        C_TransmogOutfitInfo.UpdatePendingSituation(optData.option, true)
-                        C_TransmogOutfitInfo.CommitPendingSituations()
-                        return
-                    end
-                end
-            end
-        end
+        C_TransmogOutfitInfo.UpdatePendingSituation(target.option, true)
+        C_TransmogOutfitInfo.CommitPendingSituations()
     else
         if not FitterSaved.AutoDisableZoneSituations then return end
 
@@ -156,6 +128,11 @@ function UI_Transmog:UpdateZoneSituation(mapID, enable)
             return
         end
 
+        -- Before the baseline is touched: a missing option changes nothing
+        local categoryData = C_TransmogOutfitInfo.GetUISituationCategoriesAndOptions()
+        local target = FindOption(categoryData, situation)
+        if not target then return end
+
         local baselineHad = baseline[situation] and true or false
 
         -- Clear this situation's baseline entry now that it's being removed
@@ -169,49 +146,39 @@ function UI_Transmog:UpdateZoneSituation(mapID, enable)
             return
         end
 
-        local categoryData = C_TransmogOutfitInfo.GetUISituationCategoriesAndOptions()
-        if not categoryData then return end
-
         -- Single pass over categoryData to locate option handles and pre-compute post-change state,
         -- avoiding any additional fetches after each commit.
         --
-        -- anyOtherLocationActive: we're only disabling targetName; all other options are untouched,
+        -- anyOtherLocationActive: we're only disabling the target; all other options are untouched,
         -- so GetOutfitSituation() called pre-commit gives the correct post-commit result for them.
         --
         -- allDefaultAfterChanges: opt.value for non-target, non-"All *" options is unaffected by
         -- our commits, so the pre-commit value is the same as what a post-commit fetch would return.
-        local targetName = situation == "rest" and "Rest Area" or "World"
-        local targetOption = nil
+        local targetID = SITUATION_IDS[situation]
         local allLocationsOption = nil
         local anyOtherLocationActive = false
         local allDefaultAfterChanges = true
 
-        for catIdx, category in ipairs(categoryData) do
-            for _, group in ipairs(category.groupData) do
-                for _, optData in ipairs(group.optionData) do
-                    if optData.name == targetName then
-                        targetOption = optData.option
-                    elseif catIdx == 1 and optData.name == "All Locations" then
-                        allLocationsOption = optData.option
-                    elseif catIdx == 1 then
-                        local isActive = C_TransmogOutfitInfo.GetOutfitSituation
-                            and C_TransmogOutfitInfo.GetOutfitSituation(optData.option)
-                        if isActive then anyOtherLocationActive = true end
-                    end
-                    if optData.value and not optData.name:find("^All ") and optData.name ~= targetName then
-                        allDefaultAfterChanges = false
-                    end
+        ns.Zones.ForEachSituationOption(categoryData, function(optData, categoryIndex)
+            local situationID = optData.option.situationID
+            if situationID == targetID then return end
+            if categoryIndex == 1 then
+                if situationID == SITUATION_IDS.allLocations then
+                    allLocationsOption = optData.option
+                elseif IsOptionActive(optData) then
+                    anyOtherLocationActive = true
                 end
             end
-        end
+            if optData.value and not DEFAULT_SITUATION_IDS[situationID] then
+                allDefaultAfterChanges = false
+            end
+        end)
 
         -- Fitter enabled this situation; uncheck it now that no zones of this type remain
-        if targetOption then
-            C_TransmogOutfitInfo.UpdatePendingSituation(targetOption, false)
-        end
+        C_TransmogOutfitInfo.UpdatePendingSituation(target.option, false)
         C_TransmogOutfitInfo.CommitPendingSituations()
 
-        -- If no Location options remain active, fall back to "All Locations"
+        -- If no Location options remain active, fall back to All Locations
         if not anyOtherLocationActive and allLocationsOption then
             C_TransmogOutfitInfo.UpdatePendingSituation(allLocationsOption, true)
             C_TransmogOutfitInfo.CommitPendingSituations()
@@ -374,36 +341,24 @@ function UI_Transmog:ApplyBiomeSelection(biomeKey)
             end
         end
         if categoryData then
-            -- Determine which situations actually need enabling (skip already-active ones)
-            local needEnableRest = addedCityZone
-            local needEnableWorld = addedWorldZone
-            for _, category in ipairs(categoryData) do
-                for _, group in ipairs(category.groupData) do
-                    for _, optData in ipairs(group.optionData) do
-                        if optData.name == "Rest Area" and C_TransmogOutfitInfo.GetOutfitSituation
-                            and C_TransmogOutfitInfo.GetOutfitSituation(optData.option) then
-                            needEnableRest = false
-                        elseif optData.name == "World" and C_TransmogOutfitInfo.GetOutfitSituation
-                            and C_TransmogOutfitInfo.GetOutfitSituation(optData.option) then
-                            needEnableWorld = false
-                        end
-                    end
+            -- Determine which situations actually need enabling (skip missing and
+            -- already-active ones)
+            local targets = {}
+            local function AddTarget(situation)
+                local optionData = FindOption(categoryData, situation)
+                if optionData and not IsOptionActive(optionData) then
+                    targets[#targets + 1] = optionData
                 end
             end
+            if addedCityZone then AddTarget("rest") end
+            if addedWorldZone then AddTarget("world") end
 
-            if needEnableRest or needEnableWorld then
+            if #targets > 0 then
                 if currentOutfitID and C_TransmogOutfitInfo.SetOutfitSituationsEnabled then
                     C_TransmogOutfitInfo.SetOutfitSituationsEnabled(true)
                 end
-                for _, category in ipairs(categoryData) do
-                    for _, group in ipairs(category.groupData) do
-                        for _, optData in ipairs(group.optionData) do
-                            if (needEnableRest and optData.name == "Rest Area") or
-                               (needEnableWorld and optData.name == "World") then
-                                C_TransmogOutfitInfo.UpdatePendingSituation(optData.option, true)
-                            end
-                        end
-                    end
+                for _, optionData in ipairs(targets) do
+                    C_TransmogOutfitInfo.UpdatePendingSituation(optionData.option, true)
                 end
                 C_TransmogOutfitInfo.CommitPendingSituations()
             end

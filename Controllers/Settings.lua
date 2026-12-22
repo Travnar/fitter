@@ -133,11 +133,23 @@ local function MigrateEmptyHearthstoneDefaults()
     FitterSaved.EmptyHearthstoneDefaultsMigrated = true
 end
 
+-- Migration: earlier versions found situations by their English names, so on
+-- other clients they recorded every situation as off, including ones the
+-- player had turned on.
+function Settings.ClearUnreliableSituationBaselines()
+    if FitterCharacterSaved.SituationBaselinesByID then return end
+    if not GetLocale():match("^en") then
+        ForEachOutfit(function(data) data.SituationBaseline = nil end)
+    end
+    FitterCharacterSaved.SituationBaselinesByID = true
+end
+
 -- Runs once on the first PLAYER_ENTERING_WORLD.
 function Settings.Initialize()
     Settings.ApplyDefaults()
     ApplyPendingHearthstoneReset()
     MigrateEmptyHearthstoneDefaults()
+    Settings.ClearUnreliableSituationBaselines()
 
     local outfits = C_TransmogOutfitInfo and C_TransmogOutfitInfo.GetOutfitsInfo()
     if outfits then

@@ -97,3 +97,32 @@ T.test("a hearthstone reset reaches characters that log in later", function()
     Settings.Initialize()
     T.eq(character.Outfit2.Hearthstones[1], BAG_HEARTHSTONE, "reset applied once")
 end)
+
+T.test("baselines recorded by English name are cleared once on other clients", function()
+    local w = T.NewWorld()
+    w.locale = "deDE"
+    w.env.FitterSaved = {}
+    w.env.FitterCharacterSaved = {Outfit3 = {SituationBaseline = {rest = false}}}
+    w.ns.Settings.ClearUnreliableSituationBaselines()
+    T.eq(w.env.FitterCharacterSaved.Outfit3.SituationBaseline, nil)
+    w.env.FitterCharacterSaved.Outfit3.SituationBaseline = {rest = false}
+    w.ns.Settings.ClearUnreliableSituationBaselines()
+    T.eq(w.env.FitterCharacterSaved.Outfit3.SituationBaseline.rest, false)
+end)
+
+T.test("baselines recorded on English clients are kept", function()
+    local w = T.NewWorld()
+    w.locale = "enUS"
+    w.env.FitterSaved = {}
+    w.env.FitterCharacterSaved = {Outfit3 = {SituationBaseline = {rest = false}}}
+    w.ns.Settings.ClearUnreliableSituationBaselines()
+    T.eq(w.env.FitterCharacterSaved.Outfit3.SituationBaseline.rest, false)
+    T.truthy(w.env.FitterCharacterSaved.SituationBaselinesByID, "marker set")
+end)
+
+T.test("logging in clears the unreliable baselines", function()
+    local w, Settings = Setup({}, {Outfit3 = {SituationBaseline = {rest = false}}})
+    w.locale = "frFR"
+    Settings.Initialize()
+    T.eq(w.env.FitterCharacterSaved.Outfit3.SituationBaseline, nil)
+end)

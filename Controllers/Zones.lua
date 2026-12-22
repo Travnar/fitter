@@ -74,6 +74,36 @@ function Zones.IsCityZone(mapID)
     return ns.Constants.CITY_MAP_IDS[mapID] or false
 end
 
+-- categoryData is what GetUISituationCategoriesAndOptions returns, or nil.
+function Zones.ForEachSituationOption(categoryData, fn)
+    for categoryIndex, category in ipairs(categoryData or {}) do
+        for _, group in ipairs(category.groupData) do
+            for _, optionData in ipairs(group.optionData) do
+                fn(optionData, categoryIndex)
+            end
+        end
+    end
+end
+
+function Zones.FindSituationOption(categoryData, situationID)
+    local found
+    Zones.ForEachSituationOption(categoryData, function(optionData)
+        if optionData.option.situationID == situationID then found = optionData end
+    end)
+    return found
+end
+
+-- The game's own name for the "rest" or "world" situation.
+function Zones.GetSituationName(situation)
+    local categoryData = C_TransmogOutfitInfo
+        and C_TransmogOutfitInfo.GetUISituationCategoriesAndOptions
+        and C_TransmogOutfitInfo.GetUISituationCategoriesAndOptions()
+    local optionData = Zones.FindSituationOption(categoryData,
+        ns.Constants.SITUATION_IDS[situation])
+    if optionData then return optionData.name end
+    return situation == "rest" and "Rest Area" or "World"
+end
+
 function Zones.UpdateCache()
     local state = ns.state
     if not Zones.IsTrackingEnabled() then

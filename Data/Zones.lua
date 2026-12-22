@@ -338,6 +338,15 @@ for _, zoneData in ipairs(ns.Constants.MAJOR_ZONES) do
 end
 ns.Constants.ZONE_SITUATION_MAP = zoneSituationMap
 
+-- Situation IDs as the live clients report them; Enum.TransmogSituation uses
+-- different values.
+ns.Constants.SITUATION_IDS = {allLocations = 3, rest = 4, world = 5}
+-- The "All ..." options.
+ns.Constants.DEFAULT_SITUATION_IDS = {
+    [1] = true, [3] = true, [13] = true, [18] = true,
+    [20] = true, [32] = true, [37] = true,
+}
+
 local cityMapIDSet = {}
 for _, biome in ipairs(ns.Constants.BIOME_GROUPS) do
     if biome.key == "city" then

@@ -32,6 +32,7 @@ local LOCAL_KEYS = {
     LastOutfitUpdateMacroBody = true,
     LastCharacterOutfitUpdateMacroBody = true,
     LastMountMacroBody = true,
+    SituationBaselinesByID = true,
 }
 
 local function IsOutfitKey(key)
