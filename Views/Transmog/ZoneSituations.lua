@@ -84,10 +84,10 @@ function UI_Transmog:UpdateZoneSituation(mapID, enable)
         if not categoryData then return end
 
         local outfitID = C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID()
+        local situation = ns.Zones.GetZoneSituation(mapID)
 
         -- Capture the situation's baseline state before enabling it for the first time
         if outfitID then
-            local situation = ns.Zones.GetZoneSituation(mapID)
             local outfitData = ns.Settings.GetOutfitData(outfitID)
             if outfitData and outfitData.Zones then
                 local countOfType = 0
@@ -102,10 +102,13 @@ function UI_Transmog:UpdateZoneSituation(mapID, enable)
             end
         end
 
-        local target = FindOption(categoryData, ns.Zones.GetZoneSituation(mapID))
+        local target = FindOption(categoryData, situation)
         -- Skip all API calls when the situation is already active, to avoid potentially
         -- destructive re-commits that could wipe other configured situations
         if not target or IsOptionActive(target) then return end
+
+        -- Earlier zones of this type can have no record, so it is made here too
+        if outfitID then CaptureBaselineIfNeeded(outfitID, situation, categoryData) end
 
         if outfitID and C_TransmogOutfitInfo.SetOutfitSituationsEnabled then
             C_TransmogOutfitInfo.SetOutfitSituationsEnabled(true)
@@ -347,6 +350,10 @@ function UI_Transmog:ApplyBiomeSelection(biomeKey)
             local function AddTarget(situation)
                 local optionData = FindOption(categoryData, situation)
                 if optionData and not IsOptionActive(optionData) then
+                    -- Earlier zones of this type can have no record
+                    if currentOutfitID then
+                        CaptureBaselineIfNeeded(currentOutfitID, situation, categoryData)
+                    end
                     targets[#targets + 1] = optionData
                 end
             end

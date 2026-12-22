@@ -153,6 +153,54 @@ T.test("Uncheck all and Check all use the same IDs", function()
     T.eq(w.active[ALL_LOCATIONS], true)
 end)
 
+-- Zones assigned without a record of the situation, as before Auto Enable was
+-- turned on.
+local OTHER_CITY = 2339
+
+T.test("Rest Area Fitter turns on for a later city turns off with the last", function()
+    local w, UI = Setup()
+    w.data.Zones = {CITY}
+    Add(w, UI, OTHER_CITY)
+    T.eq(w.active[REST], true)
+    T.eq(w.data.SituationBaseline.rest, false)
+    for _, mapID in ipairs({CITY, OTHER_CITY}) do
+        T.eq(w.active[REST], true)
+        w.env.tDeleteItem(w.data.Zones, mapID)
+        UI:TryDisableZoneSituation(mapID, 7)
+    end
+    T.eq(w.active[REST], false)
+end)
+
+T.test("a later city leaves Rest Area the player turned on unrecorded", function()
+    local w, UI = Setup()
+    w.active[REST] = true
+    w.data.Zones = {CITY}
+    Add(w, UI, OTHER_CITY)
+    T.eq(w.data.SituationBaseline, nil)
+end)
+
+T.test("an existing record is kept when Fitter turns the situation on", function()
+    local w, UI = Setup()
+    w.data.Zones = {CITY}
+    w.data.SituationBaseline = {rest = true}
+    Add(w, UI, OTHER_CITY)
+    T.eq(w.active[REST], true)
+    T.eq(w.data.SituationBaseline.rest, true)
+end)
+
+T.test("Check all records what it turns on beside earlier zones", function()
+    local w, UI = Setup()
+    w.data.Zones = {CITY, OUTDOORS}
+    w.active[WORLD] = true
+    UI:ApplyBiomeSelection("all")
+    T.eq(w.active[REST], true)
+    T.eq(w.data.SituationBaseline.rest, false)
+    T.eq(w.data.SituationBaseline.world, nil)
+    UI:ApplyBiomeSelection("uncheck")
+    T.eq(w.active[REST], false)
+    T.eq(w.active[WORLD], true)
+end)
+
 T.test("Check all skips only the situation the client lacks", function()
     local w, UI = Setup()
     w:RemoveLocation(REST)
