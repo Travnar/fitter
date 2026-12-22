@@ -43,6 +43,7 @@ Approved by the author on 2026-12-22. Each later release gets its own design.
 - Character modifiers are kept before account-wide ones, in list order. That is the order they already take effect in.
 - A left-out modifier behaves as if it weren't set, so the key does the normal mount action.
 - The summon line keeps top priority. Modifiers still come before the outfit switch, then hunter pet, cancel lines, toys and tooltip.
+- Added after the final review: in a macro, the player's own lines come before modifiers and the outfit switch, because losing them is permanent. Key bindings hold no own lines, so they may keep more.
 - The falling version of the key binding is currently joined together with no length check. It uses the same fitting rule, with the falling ability as the line that is never left out.
 - The 180-character check when adding a modifier stays.
 
