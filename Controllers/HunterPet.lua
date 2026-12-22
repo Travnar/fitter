@@ -288,6 +288,18 @@ function HunterPet.GetMacroLine(outfitID, resolvedPet)
     return "/cast [nopet] " .. ns.Macro.SpellName(CALL_PET_SPELL_IDS[slot], "Call Pet " .. slot)
 end
 
+-- Sets of the spell names Fitter's pet lines can use on this client.
+function HunterPet.GetMacroSpellNames()
+    local function Names(spellID, fallback)
+        return {[fallback] = true, [ns.Macro.SpellName(spellID, fallback)] = true}
+    end
+    local call = {}
+    for slot, spellID in ipairs(CALL_PET_SPELL_IDS) do
+        for name in pairs(Names(spellID, "Call Pet " .. slot)) do call[name] = true end
+    end
+    return {call = call, revive = Names(982, "Revive Pet"), dismiss = Names(2641, "Dismiss Pet")}
+end
+
 local function GetReviveLines(data, stopMacro)
     if not FitterSaved or FitterSaved.ReviveHunterPet ~= true
         or type(data) ~= "table" or data.HunterPetDisabled

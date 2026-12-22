@@ -221,15 +221,26 @@ local function GetUserAdditions(macroName, storageKey, index)
     end
 
     -- Fallback: line-based diff
-    local generatedSet = {}
+    local generatedSet, missing = {}, 0
     for line in lastGenerated:gmatch("[^\n]+") do
         generatedSet[line] = (generatedSet[line] or 0) + 1
+        missing = missing + 1
     end
-    local additions = {}
+    local lines, recorded = {}, {}
     for line in currentBody:gmatch("[^\n]+") do
+        lines[#lines + 1] = line
         if generatedSet[line] and generatedSet[line] > 0 then
             generatedSet[line] = generatedSet[line] - 1
-        else
+            missing = missing - 1
+            recorded[#lines] = true
+        end
+    end
+    -- With every recorded line still there, the rest was put between them by
+    -- the player. Otherwise the macro can hold a body from another computer.
+    local generated = missing > 0 and Macro.FindGeneratedLines(macroName, lines) or {}
+    local additions = {}
+    for index, line in ipairs(lines) do
+        if not recorded[index] and not generated[index] then
             table.insert(additions, line)
         end
     end

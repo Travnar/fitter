@@ -69,6 +69,7 @@ end
 T.MACRO_FILES = {
     "Controllers/Macro.lua",
     "Controllers/Macro/Body.lua",
+    "Controllers/Macro/GeneratedLines.lua",
     "Controllers/Macro/Mount.lua",
     "Controllers/Macro/Hearthstone.lua",
     "Controllers/Macro/Update.lua",
