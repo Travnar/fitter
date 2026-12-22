@@ -110,6 +110,26 @@ function Macro.WarnIfFull(name, dropped, playerLinesDropped, isBinding)
     ns.Print(text)
 end
 
+-- Reports what a key binding lost, except what its macros lost too and have
+-- already reported. macrosDropped lists what ComposeBody left out of each.
+function Macro.WarnIfKeyFull(name, dropped, macrosDropped)
+    local reported, reportedModifiers = {}, {}
+    for _, macroDropped in ipairs(macrosDropped) do
+        for _, key in ipairs(macroDropped) do reported[key] = true end
+        for _, label in ipairs(macroDropped.modifiers or {}) do reportedModifiers[label] = true end
+    end
+    local keyOnly = {modifiers = {}}
+    for _, key in ipairs(dropped) do
+        if not reported[key] then keyOnly[#keyOnly + 1] = key end
+    end
+    for _, label in ipairs(dropped.modifiers or {}) do
+        if not reportedModifiers[label] then
+            keyOnly.modifiers[#keyOnly.modifiers + 1] = label
+        end
+    end
+    Macro.WarnIfFull(name, keyOnly, nil, true)
+end
+
 -- Key bindings have no tooltip, so they take the body without that line.
 function Macro.StripTooltip(body)
     return (body:gsub("^#showtooltip[^\n]*\n", ""))
@@ -129,10 +149,12 @@ function Macro.Write(index, name, body, storageKey, icon, syncIcon, dropped)
 end
 
 -- As Macro.Write, for a body built from sections (see Macro.ComposeBody).
+-- Returns what was left out.
 function Macro.WriteSpec(index, name, spec, storageKey, icon, syncIcon)
     local reserved = Macro.GetUserAdditionsLength(name, storageKey, index)
     local body, dropped = Macro.ComposeBody(spec, reserved)
     Macro.Write(index, name, body, storageKey, icon, syncIcon, dropped)
+    return dropped
 end
 
 -- The body is stored so the first update does not take it for a player edit.

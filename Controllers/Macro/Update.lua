@@ -50,10 +50,12 @@ function Macro.UpdateOutfitUpdateMacro(outfitIDOverride)
     }
 
     local name = Macro.OUTFIT_UPDATE_MACRO_NAME
+    local macrosDropped = {}
     if (accountIndex or characterIndex) and Macro.CanEditMacros() then
         if accountIndex then
-            Macro.WriteSpec(accountIndex, name, spec, ACCOUNT_STORAGE_KEY,
-                Macro.OUTFIT_UPDATE_MACRO_ICON, true)
+            macrosDropped[#macrosDropped + 1] =
+                Macro.WriteSpec(accountIndex, name, spec, ACCOUNT_STORAGE_KEY,
+                    Macro.OUTFIT_UPDATE_MACRO_ICON, true)
         end
         if characterIndex then
             FitterCharacterSaved = FitterCharacterSaved or {}
@@ -65,16 +67,17 @@ function Macro.UpdateOutfitUpdateMacro(outfitIDOverride)
                     or FitterCharacterSaved[ACCOUNT_STORAGE_KEY]
             end
             -- No icon, so the character macro keeps the one the player chose.
-            Macro.WriteSpec(characterIndex, name, spec, CHARACTER_STORAGE_KEY)
+            macrosDropped[#macrosDropped + 1] =
+                Macro.WriteSpec(characterIndex, name, spec, CHARACTER_STORAGE_KEY)
         end
     end
 
     if hasBinding then
         local body, dropped = Macro.ComposeBody(spec)
         Macro.SetButtonBody(ns.OutfitUpdateButton, body)
-        -- A macro of the same name has already reported the same loss.
-        if not (accountIndex or characterIndex) then
-            Macro.WarnIfFull(L["Update Outfit"], dropped, nil, true)
+        -- Macros that wait for the Macro window to close have reported nothing yet.
+        if not (accountIndex or characterIndex) or #macrosDropped > 0 then
+            Macro.WarnIfKeyFull(L["Update Outfit"], dropped, macrosDropped)
         end
     end
 

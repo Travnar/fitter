@@ -463,3 +463,50 @@ T.test("a druid's modifiers never push out another character's own lines", funct
     T.contains(w.printed[1], "macro is full")
     T.contains(w.printed[1], "left out Ctrl: Blink, Alt: Blink.")
 end)
+
+-- A druid whose key has room for both modifiers but not /outfit, and whose
+-- macro, which also holds "/say hi", has room for one modifier and /outfit.
+local function SetupKeyLoss()
+    local w, Macro = SetupUpdate()
+    w.env.FitterSaved.CancelNonOutfitToys = false
+    w.ns.HunterPet = nil
+    w:SetOutfit(7, {})
+    UseClass(w, "DRUID", "UseDruidMacro")
+    w.knownSpells = {[210053] = true, [8921] = true, [22812] = true}
+    w.env.FitterCharacterSaved.MountConditionals = {
+        {condition = "shift", kind = "spell", id = 8921, name = "Moonfire"},
+        {condition = "ctrl", kind = "spell", id = 22812, name = "Barkskin"},
+    }
+    w.outfits = {{outfitID = 5}, {outfitID = 7}}
+    w.ns.state.currentZoneOutfitID = 7
+    w.bindings[BINDING] = "F"
+    w.env.FitterSaved.LastMacroBodies = {LastMountMacroBody = "/run FitM()"}
+    w.MacroAt(Macro.MOUNT_MACRO_NAME).body = "/run FitM()\n/say hi"
+    return w, Macro
+end
+
+T.test("what only the key leaves out is reported for the key", function()
+    local w, Macro = SetupKeyLoss()
+    Macro.UpdateMacroForMount(MOUNT_ID)
+    T.contains(w:MacroBody(Macro.MOUNT_MACRO_NAME), "/outfit 2")
+    T.notContains(Keybind(w), "/outfit")
+    T.contains(Keybind(w), "[mod:ctrl]Barkskin")
+    T.eq(#w.printed, 2)
+    T.contains(w.printed[1], "macro is full, so Fitter left out Ctrl: Barkskin.")
+    T.contains(w.printed[2], "Summon Mount")
+    T.contains(w.printed[2], "key binding is full, so Fitter left out switching outfits.")
+end)
+
+T.test("what only an unbound key leaves out is not reported", function()
+    local w, Macro = SetupKeyLoss()
+    w.bindings[BINDING] = nil
+    Macro.UpdateMacroForMount(MOUNT_ID)
+    T.eq(#w.printed, 1)
+end)
+
+T.test("the key is not reported while the Macro window delays the macro", function()
+    local w, Macro = SetupKeyLoss()
+    w.env.MacroFrame = {IsShown = function() return true end}
+    Macro.UpdateMacroForMount(MOUNT_ID)
+    T.eq(#w.printed, 0)
+end)

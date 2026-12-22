@@ -161,8 +161,10 @@ function Macro.UpdateMacroForMount(mountID, outfitIDOverride)
 
     local index = GetMacroIndexByName(Macro.MOUNT_MACRO_NAME)
     local hasMacro = index and index > 0
+    local macrosDropped = {}
     if hasMacro and Macro.CanEditMacros() then
-        Macro.WriteSpec(index, Macro.MOUNT_MACRO_NAME, spec, "LastMountMacroBody", icon, true)
+        macrosDropped[1] = Macro.WriteSpec(index, Macro.MOUNT_MACRO_NAME, spec,
+            "LastMountMacroBody", icon, true)
     end
 
     -- The keybind is independent of the optional character macro, but its
@@ -171,9 +173,11 @@ function Macro.UpdateMacroForMount(mountID, outfitIDOverride)
         spec.tooltip = nil
         local btnBody, dropped = Macro.ComposeBody(spec)
         ns.state.mountLeftOutCount = #(dropped.modifiers or {})
-        -- The macro has less room than the key, so it has reported any loss.
-        if not hasMacro and GetBindingKey(Macro.MOUNT_BINDING) then
-            Macro.WarnIfFull(ns.L["Summon Mount"], dropped, nil, true)
+        -- The player's lines can make the macro drop a modifier and keep the
+        -- outfit switch while the key does the opposite. A macro that waits for
+        -- the Macro window to close has reported nothing yet, so the key waits too.
+        if (not hasMacro or macrosDropped[1]) and GetBindingKey(Macro.MOUNT_BINDING) then
+            Macro.WarnIfKeyFull(ns.L["Summon Mount"], dropped, macrosDropped)
         end
         -- While falling, MountConditionals owns the macrotext and restores this on landing.
         ns.state.mountButtonBody = btnBody

@@ -456,3 +456,17 @@ T.test("a full macro names the modifiers and the outfit switch", function()
     T.eq(#w.printed, 1)
     T.contains(w.printed[1], "left out Ctrl: Blink, Alt: Blink, switching outfits, cosmetic toys.")
 end)
+
+T.test("a key reports only what no macro has reported", function()
+    local w, Macro = Setup()
+    local dropped = {"outfit", "toys", "toys", modifiers = {"Ctrl: Blink", "Alt: Blink"}}
+    Macro.WarnIfKeyFull("Summon Mount", dropped,
+        {{"toys", modifiers = {"Alt: Blink"}}, {"cancel"}})
+    T.eq(#w.printed, 1)
+    T.contains(w.printed[1], "key binding is full, so Fitter left out Ctrl: Blink, switching outfits.")
+    Macro.WarnIfKeyFull("Summon Mount", {"toys"}, {{"toys"}})
+    T.eq(#w.printed, 1)
+    Macro.WarnIfKeyFull("Summon Mount", {"toys"}, {})
+    T.eq(#w.printed, 2)
+    T.contains(w.printed[2], "left out cosmetic toys.")
+end)

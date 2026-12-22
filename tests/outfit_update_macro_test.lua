@@ -147,3 +147,19 @@ T.test("the update macro and key are not both reported", function()
     T.eq(#w.printed, 1)
     T.contains(w.printed[1], "macro is full")
 end)
+
+T.test("what only the update key leaves out is reported for the key", function()
+    local w, Macro = Setup()
+    w.ns.state.currentZoneOutfitID = 7
+    w.bindings[BINDING] = "F"
+    local petLine = "/cast " .. string.rep("p", 219)
+    w.ns.HunterPet = {GetOutfitMacroLines = function() return petLine end}
+    w.env.FitterSaved.LastMacroBodies = {LastOutfitUpdateMacroBody = "/run FitU()"}
+    w:AddMacro(Macro.OUTFIT_UPDATE_MACRO_NAME, "/run FitU()\n/say hi")
+    Macro.UpdateOutfitUpdateMacro()
+    T.eq(w.account[1].body, "/use item:1002\n/outfit 2\n/run FitU()\n/say hi")
+    T.eq(w.ns.OutfitUpdateButton:GetAttribute("macrotext"), petLine .. "\n/outfit 2\n/run FitU()")
+    T.eq(#w.printed, 2)
+    T.contains(w.printed[1], "macro is full, so Fitter left out calling your hunter pet.")
+    T.contains(w.printed[2], "key binding is full, so Fitter left out cosmetic toys.")
+end)
