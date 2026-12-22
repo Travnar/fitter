@@ -197,6 +197,7 @@ ns.Constants.KNOWN_TOYS = {
     {id = 141331, previewTransformCreatureID = 1211}, -- Vial of Green Goo
     {id = 113375, previewSpellVisualKitID = 14349}, -- Vindicator's Armor Polish Kit
     {id = 129938}, -- Will of Northrend
+    {id = 172219}, -- Wild Holly
     {id = 165791, previewSpellVisualKitID = 106563,
         previewEquipItemID = {4322, 62816}}, -- Worn Cloak
     {id = 256893, previewTransformCreatureID = 254071}, -- Wretched Dredger's Brand
