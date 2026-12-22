@@ -70,7 +70,12 @@ function Macro.UpdateOutfitUpdateMacro(outfitIDOverride)
     end
 
     if hasBinding then
-        Macro.SetButtonBody(ns.OutfitUpdateButton, (Macro.ComposeBody(spec)))
+        local body, dropped = Macro.ComposeBody(spec)
+        Macro.SetButtonBody(ns.OutfitUpdateButton, body)
+        -- A macro of the same name has already reported the same loss.
+        if not (accountIndex or characterIndex) then
+            Macro.WarnIfFull(L["Update Outfit"], dropped, nil, true)
+        end
     end
 
     if ns.Toy and not ns.state.outfitUpdateCooldownTimer then

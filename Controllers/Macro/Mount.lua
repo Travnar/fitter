@@ -5,6 +5,8 @@ local G99_BREAKNECK_SPELL_ID = 1215279
 local SOAR_SPELL_ID = 369536
 local RUNNING_WILD_SPELL_ID = 87840
 
+Macro.MOUNT_BINDING = "CLICK FitterMountButton:LeftButton"
+
 local function OutfitGroundMountInfo()
     local outfitID = ns.GetMountOutfitID()
         or (C_TransmogOutfitInfo and C_TransmogOutfitInfo.GetActiveOutfitID
@@ -163,7 +165,8 @@ function Macro.UpdateMacroForMount(mountID, outfitIDOverride)
     spec.toys = ns.Toy and ns.Toy.GetMacroLines(resolvedToyOutfitID)
 
     local index = GetMacroIndexByName(Macro.MOUNT_MACRO_NAME)
-    if index and index > 0 and Macro.CanEditMacros() then
+    local hasMacro = index and index > 0
+    if hasMacro and Macro.CanEditMacros() then
         Macro.WriteSpec(index, Macro.MOUNT_MACRO_NAME, spec, "LastMountMacroBody", icon, true)
     end
 
@@ -171,7 +174,12 @@ function Macro.UpdateMacroForMount(mountID, outfitIDOverride)
     -- secure macrotext has the same 255-character limit.
     if ns.MountButton then
         spec.tooltip = nil
-        local btnBody = Macro.ComposeBody(spec)
+        local btnBody, dropped = Macro.ComposeBody(spec)
+        ns.state.mountLeftOutCount = #(spec.leftOutModifiers or {})
+        -- A macro of the same name has already reported the same loss.
+        if not hasMacro and GetBindingKey(Macro.MOUNT_BINDING) then
+            Macro.WarnIfFull(ns.L["Summon Mount"], dropped, nil, true)
+        end
         -- While falling, MountConditionals owns the macrotext and restores this on landing.
         ns.state.mountButtonBody = btnBody
         local fallingActive = ns.MountConditionals and ns.MountConditionals.IsFallingActive()

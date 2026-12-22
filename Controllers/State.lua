@@ -25,6 +25,7 @@ ns.state = {
     outfitMacroGeneration = 0,
     zoneGeneration = 0,
     hunterPetRefreshTimer = nil,
+    mountLeftOutCount = 0,
     featureEvents = {},
 }
 

@@ -117,3 +117,33 @@ T.test("a tooltip line the player added to the update macro is kept", function()
     Macro.UpdateOutfitUpdateMacro()
     T.eq(w.account[1].body, "/use item:1002\n/outfit 2\n/run FitU()\n#showtooltip Charge\n/cast Charge")
 end)
+
+local function SetupFull()
+    local w, Macro = Setup()
+    local toys = {}
+    for i = 1, 30 do
+        local id = 50000 + i
+        w:AddToy(id)
+        toys[#toys + 1] = id
+    end
+    w:SetOutfit(7, {Toys = toys})
+    w.ns.state.currentZoneOutfitID = 7
+    w.bindings[BINDING] = "F"
+    return w, Macro
+end
+
+T.test("a full update key binding is reported when there is no macro", function()
+    local w, Macro = SetupFull()
+    Macro.UpdateOutfitUpdateMacro()
+    T.eq(#w.printed, 1)
+    T.contains(w.printed[1], "Update Outfit")
+    T.contains(w.printed[1], "key binding is full")
+end)
+
+T.test("the update macro and key are not both reported", function()
+    local w, Macro = SetupFull()
+    w:AddMacro(Macro.OUTFIT_UPDATE_MACRO_NAME, "/run FitU()")
+    Macro.UpdateOutfitUpdateMacro()
+    T.eq(#w.printed, 1)
+    T.contains(w.printed[1], "macro is full")
+end)

@@ -285,6 +285,14 @@ function Conditionals.BuildFallingBody()
     return lines .. cast, leftOut
 end
 
+-- The falling body can leave out more modifiers than the mount key usually
+-- does; only that extra loss is news.
+function Conditionals.WarnFallingFull(leftOut)
+    if #leftOut <= ns.state.mountLeftOutCount
+        or not GetBindingKey(ns.Macro.MOUNT_BINDING) then return end
+    ns.Macro.WarnIfFull(L["Summon Mount"], {modifiers = leftOut}, nil, true)
+end
+
 local active = false
 local fallingSince = nil
 
@@ -293,10 +301,11 @@ watcher:Hide()
 
 local function SetFallingActive(value)
     if InCombatLockdown() or not ns.MountButton then return end
-    local body
+    local body, leftOut
     if value then
-        body = Conditionals.BuildFallingBody()
+        body, leftOut = Conditionals.BuildFallingBody()
         if not body then return end
+        Conditionals.WarnFallingFull(leftOut)
     else
         body = ns.state.mountButtonBody or "/run FitM()"
     end

@@ -369,3 +369,49 @@ T.test("a mount update reports the modifiers it left out", function()
     Macro.UpdateMacroForMount(MOUNT_ID)
     T.eq(table.concat(dropped.modifiers, ","), "Alt: Blink")
 end)
+
+local function SetupFull()
+    local w, Macro = SetupUpdate()
+    local toys = {}
+    for i = 1, 30 do
+        local id = 50000 + i
+        w:AddToy(id)
+        toys[#toys + 1] = id
+    end
+    w:SetOutfit(7, {Toys = toys})
+    return w, Macro
+end
+
+local BINDING = "CLICK FitterMountButton:LeftButton"
+
+T.test("a full key binding is reported when there is no macro", function()
+    local w, Macro = SetupFull()
+    w.env.DeleteMacro(Macro.MOUNT_MACRO_NAME)
+    w.bindings[BINDING] = "F"
+    Macro.UpdateMacroForMount(MOUNT_ID)
+    T.eq(#w.printed, 1)
+    T.contains(w.printed[1], "Summon Mount")
+    T.contains(w.printed[1], "key binding is full")
+end)
+
+T.test("an unused mount key is not reported", function()
+    local w, Macro = SetupFull()
+    w.env.DeleteMacro(Macro.MOUNT_MACRO_NAME)
+    Macro.UpdateMacroForMount(MOUNT_ID)
+    T.eq(#w.printed, 0)
+end)
+
+T.test("the macro and the key are not both reported", function()
+    local w, Macro = SetupFull()
+    w.bindings[BINDING] = "F"
+    Macro.UpdateMacroForMount(MOUNT_ID)
+    T.eq(#w.printed, 1)
+    T.contains(w.printed[1], "macro is full")
+end)
+
+T.test("a mount update remembers how many modifiers the key left out", function()
+    local w, Macro = SetupModifiers()
+    CLASS_CASES[1].setup(w)
+    Macro.UpdateMacroForMount(MOUNT_ID)
+    T.eq(w.ns.state.mountLeftOutCount, 1)
+end)

@@ -102,3 +102,62 @@ T.test("there is no falling body without a falling entry", function()
     local _, Conditionals = ThreeBlinks()
     T.eq(Conditionals.BuildFallingBody(), nil)
 end)
+
+local MOUNT_BINDING = "CLICK FitterMountButton:LeftButton"
+local LEFT_OUT = {"Ctrl: Blink", "Alt: Blink"}
+
+T.test("a full falling key is reported once", function()
+    local w, Conditionals = Setup()
+    w.bindings[MOUNT_BINDING] = "F"
+    w.ns.state.mountLeftOutCount = 0
+    Conditionals.WarnFallingFull(LEFT_OUT)
+    Conditionals.WarnFallingFull(LEFT_OUT)
+    T.eq(#w.printed, 1)
+    T.contains(w.printed[1], "Summon Mount")
+    T.contains(w.printed[1], "key binding is full, so Fitter left out Ctrl: Blink, Alt: Blink.")
+end)
+
+T.test("a falling key that loses no more than usual is not reported", function()
+    local w, Conditionals = Setup()
+    w.bindings[MOUNT_BINDING] = "F"
+    w.ns.state.mountLeftOutCount = 2
+    Conditionals.WarnFallingFull(LEFT_OUT)
+    T.eq(#w.printed, 0)
+end)
+
+T.test("an unbound falling key is not reported", function()
+    local w, Conditionals = Setup()
+    Conditionals.WarnFallingFull(LEFT_OUT)
+    T.eq(#w.printed, 0)
+end)
+
+T.test("falling reports what the falling key left out", function()
+    local w = T.NewWorld()
+    local onUpdate
+    local createFrame = w.env.CreateFrame
+    w.env.CreateFrame = function(...)
+        local frame = createFrame(...)
+        frame.SetScript = function(_, script, fn)
+            if script == "OnUpdate" then onUpdate = fn end
+        end
+        return frame
+    end
+    w.env.IsFalling = function() return true end
+    w.env.IsMounted = function() return false end
+    local name = string.rep("s", 200)
+    w.env.FitterSaved = {}
+    w.env.FitterCharacterSaved = {MountConditionals = {
+        {condition = "shift", kind = "spell", id = 1953, name = "Blink"},
+        {condition = "ctrl", kind = "spell", id = 1953, name = "Blink"},
+        {condition = "falling", kind = "spell", id = 130, name = name},
+    }}
+    w.knownSpells[1953], w.knownSpells[130] = true, true
+    w.bindings[MOUNT_BINDING] = "F"
+    local ns = w:LoadMacros()
+    ns.MountButton = T.NewButton()
+    onUpdate()
+    w.time = w.time + 1
+    onUpdate()
+    T.eq(#w.printed, 1)
+    T.contains(w.printed[1], "left out Ctrl: Blink.")
+end)

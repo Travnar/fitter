@@ -77,6 +77,7 @@ end
 -- What the player is told is missing when a macro runs out of room; a
 -- dropped tooltip goes unmentioned.
 local LEFT_OUT = {
+    {key = "outfit", label = "switching outfits"},
     {key = "toys", label = "cosmetic toys"},
     {key = "cancel", label = "removing other cosmetic toys"},
     {key = "hunterPet", label = "calling your hunter pet"},
@@ -84,18 +85,21 @@ local LEFT_OUT = {
 }
 local warnedFull = {}
 
--- dropped lists the section keys ComposeBody left out. Each different message
--- is printed once per session, so a macro that stays full does not repeat it
--- on every update.
-function Macro.WarnIfFull(name, dropped, playerLinesDropped)
+-- dropped is what ComposeBody left out, and name the macro's name, or the key
+-- binding's label when isBinding is set. Each different message is printed once
+-- per session, so a macro that stays full does not repeat it on every update.
+function Macro.WarnIfFull(name, dropped, playerLinesDropped, isBinding)
     local missing = {player = playerLinesDropped or nil}
     for _, key in ipairs(dropped or {}) do missing[key] = true end
     local labels = {}
+    for _, label in ipairs(dropped and dropped.modifiers or {}) do labels[#labels + 1] = label end
     for _, entry in ipairs(LEFT_OUT) do
         if missing[entry.key] then labels[#labels + 1] = ns.L[entry.label] end
     end
     if #labels == 0 then return end
-    local text = string.format(ns.L["The %s macro is full, so Fitter left out %s."],
+    local message = isBinding and "The %s key binding is full, so Fitter left out %s."
+        or "The %s macro is full, so Fitter left out %s."
+    local text = string.format(ns.L[message],
         "|cffffd200" .. name .. "|r", table.concat(labels, ", "))
     if warnedFull[text] then return end
     warnedFull[text] = true
