@@ -265,26 +265,32 @@ function UI_Transmog:InitializePetPaged()
 
                 local petGUID = frame.petGUID
                 MenuUtil.CreateContextMenu(self, function(_, rootDescription)
-                    if not petGUID then return end
-
-                    local favorite = UI_Transmog._PagedShared.IsPetFavorite(petGUID)
-                    rootDescription:CreateButton(
-                        favorite and L["Remove Favorite"] or L["Set Favorite"], function()
-                            UI_Transmog._PagedShared.SetFavorite(
-                                "FavoritePets", petGUID, not favorite)
-                            UI_Transmog:RefreshPetPaged()
+                    local hasModel = petData.displayID and petData.displayID ~= 0
+                    if petGUID then
+                        local favorite = UI_Transmog._PagedShared.IsPetFavorite(petGUID)
+                        rootDescription:CreateButton(
+                            favorite and L["Remove Favorite"] or L["Set Favorite"], function()
+                                UI_Transmog._PagedShared.SetFavorite(
+                                    "FavoritePets", petGUID, not favorite)
+                                UI_Transmog:RefreshPetPaged()
+                            end)
+                        rootDescription:CreateDivider()
+                    end
+                    if petGUID or hasModel then
+                        rootDescription:CreateButton(L["Preview"], function()
+                            UI_Transmog:PreviewSelectedPet(
+                                petGUID, petData.displayID,
+                                petGUID or ("species:" .. petData.speciesID))
                         end)
-                    rootDescription:CreateDivider()
-                    rootDescription:CreateButton(L["Preview"], function()
-                        UI_Transmog:PreviewSelectedPet(
-                            petGUID, petData.displayID, petGUID)
-                    end)
-                    if petData.displayID and petData.displayID ~= 0 then
+                    end
+                    if hasModel then
                         rootDescription:CreateButton(L["Send Preview"], function()
                             UI_Transmog:SendPreview(
                                 {petDisplayID = petData.displayID}, petData.name)
                         end)
                     end
+                    if not petGUID then return end
+
                     rootDescription:CreateButton(L["Summon Pet"], function()
                         C_PetJournal.SummonPetByGUID(petGUID)
                     end)

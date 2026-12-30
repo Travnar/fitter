@@ -31,6 +31,14 @@ ns.Constants.PET_FAMILIES = {
     {key = 10, label = L["Mechanical"]},
 }
 
+-- Collectible pets that the Pet Journal does not list until they are owned.
+-- The game also flags many NPC-only pets as obtainable, so the missing pets
+-- cannot be detected automatically.
+ns.Constants.PETS_MISSING_FROM_JOURNAL = {
+    3254, -- Watcher of the Huntress
+    5115, -- Archmage's Familiar
+}
+
 function ns.Constants.GetPetExpansionKey(speciesID)
     if type(speciesID) ~= "number" then return nil end
     for _, exp in ipairs(ns.Constants.PET_EXPANSIONS) do

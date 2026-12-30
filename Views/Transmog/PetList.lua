@@ -45,58 +45,77 @@ function UI_Transmog:RefreshPetPaged()
         C_PetJournal.SetFilterChecked(notCollectedFilter, true)
     end
 
+    local listedSpecies = {}
+    local function AddPet(petID, speciesID, owned, customName, speciesName, icon, petType, displayID)
+        -- Some account-wide pets are visible to this character but cannot
+        -- actually be summoned (for example faction- or guild-restricted
+        -- companions). Do not offer those pets as outfit selections.
+        local isSummonable = not (owned and petID)
+            or not C_PetJournal.PetIsSummonable
+            or C_PetJournal.PetIsSummonable(petID)
+
+        if speciesID and isSummonable
+            and ((owned and petID) or s.petShowNotCollected) then
+
+            if displayID then
+                -- Already known: GetDisplayIDByIndex has no model for pets
+                -- that the journal does not list.
+            elseif owned and petID then
+                displayID = select(6, C_PetJournal.GetPetInfoByPetID(petID))
+            elseif C_PetJournal.GetDisplayIDByIndex then
+                displayID = C_PetJournal.GetDisplayIDByIndex(speciesID, 1)
+            elseif C_PetJournal.GetPetInfoBySpeciesID then
+                displayID = select(12,
+                    C_PetJournal.GetPetInfoBySpeciesID(speciesID))
+            end
+            local displayName = customName or speciesName or L["Unknown Pet"]
+            local petGUID = owned and petID or nil
+            local isSelected = petGUID
+                and selectedPetSet[petGUID] == true or false
+            local isFavorite = petGUID
+                and UI_Transmog._PagedShared.IsPetFavorite(petGUID)
+
+            local matchesSearch = s.petSearchString == ""
+                or displayName:lower():find(s.petSearchString, 1, true)
+            local matchesFamily = not hasFamilyFilter
+                or (petType and s.petSelectedFamilies[petType])
+            local matchesChecked = not s.petCheckedOnly or isSelected
+            local matchesExpansion = not hasExpansionFilter
+                or (speciesID and s.petSelectedExpansions[GetPetExpansionKey(speciesID)])
+            local isNewName = not seenPetNames[displayName]
+
+            if matchesSearch and matchesFamily and matchesChecked and matchesExpansion
+                and (not hideDuplicateNames or isNewName or isSelected or isFavorite) then
+                seenPetNames[displayName] = true
+                table.insert(s.petPagedPets, {
+                    petGUID = petGUID,
+                    name = displayName,
+                    icon = icon,
+                    speciesID = speciesID,
+                    displayID = displayID or 0,
+                    petType = petType,
+                    isCollected = owned == true,
+                })
+            end
+        end
+    end
+
     local ok, enumerationError = xpcall(function()
         local numPets = C_PetJournal.GetNumPets()
         for i = 1, numPets do
-            local petID, speciesID, owned, customName, level, favorite, isRevoked, speciesName, icon, petType = C_PetJournal.GetPetInfoByIndex(i)
+            local petID, speciesID, owned, customName, _, _, _, speciesName, icon, petType = C_PetJournal.GetPetInfoByIndex(i)
+            if speciesID then listedSpecies[speciesID] = true end
+            AddPet(petID, speciesID, owned, customName, speciesName, icon, petType)
+        end
 
-            -- Some account-wide pets are visible to this character but cannot
-            -- actually be summoned (for example faction- or guild-restricted
-            -- companions). Do not offer those pets as outfit selections.
-            local isSummonable = not (owned and petID)
-                or not C_PetJournal.PetIsSummonable
-                or C_PetJournal.PetIsSummonable(petID)
-
-            if speciesID and isSummonable
-                and ((owned and petID) or s.petShowNotCollected) then
-
-                local displayID
-                if owned and petID then
-                    displayID = select(6, C_PetJournal.GetPetInfoByPetID(petID))
-                elseif C_PetJournal.GetDisplayIDByIndex then
-                    displayID = C_PetJournal.GetDisplayIDByIndex(speciesID, 1)
-                elseif C_PetJournal.GetPetInfoBySpeciesID then
-                    displayID = select(12,
-                        C_PetJournal.GetPetInfoBySpeciesID(speciesID))
-                end
-                local displayName = customName or speciesName or L["Unknown Pet"]
-                local petGUID = owned and petID or nil
-                local isSelected = petGUID
-                    and selectedPetSet[petGUID] == true or false
-                local isFavorite = petGUID
-                    and UI_Transmog._PagedShared.IsPetFavorite(petGUID)
-
-                local matchesSearch = s.petSearchString == ""
-                    or displayName:lower():find(s.petSearchString, 1, true)
-                local matchesFamily = not hasFamilyFilter
-                    or (petType and s.petSelectedFamilies[petType])
-                local matchesChecked = not s.petCheckedOnly or isSelected
-                local matchesExpansion = not hasExpansionFilter
-                    or (speciesID and s.petSelectedExpansions[GetPetExpansionKey(speciesID)])
-                local isNewName = not seenPetNames[displayName]
-
-                if matchesSearch and matchesFamily and matchesChecked and matchesExpansion
-                    and (not hideDuplicateNames or isNewName or isSelected or isFavorite) then
-                    seenPetNames[displayName] = true
-                    table.insert(s.petPagedPets, {
-                        petGUID = petGUID,
-                        name = displayName,
-                        icon = icon,
-                        speciesID = speciesID,
-                        displayID = displayID or 0,
-                        petType = petType,
-                        isCollected = owned == true,
-                    })
+        if s.petShowNotCollected and C_PetJournal.GetPetInfoBySpeciesID then
+            for _, speciesID in ipairs(ns.Constants.PETS_MISSING_FROM_JOURNAL) do
+                if not listedSpecies[speciesID] then
+                    local speciesName, icon, petType, _, _, _, _, _, _, _, _, displayID =
+                        C_PetJournal.GetPetInfoBySpeciesID(speciesID)
+                    if speciesName then
+                        AddPet(nil, speciesID, false, nil, speciesName, icon, petType, displayID)
+                    end
                 end
             end
         end
