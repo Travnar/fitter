@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.15.5] - 2026-12-29
+
+### Fixed
+- Watcher of the Huntress and Archmage's Familiar were missing from the Pets page when showing uncollected pets, because the game's Pet Journal doesn't list them until you own them. They now appear with your other uncollected pets.
+- Right-clicking an uncollected pet did nothing. It now offers Preview and Send Preview, as uncollected mounts do.
+
 ## [2.15.4] - 2026-12-16
 
 ### Added
