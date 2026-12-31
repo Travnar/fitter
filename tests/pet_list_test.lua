@@ -4,8 +4,9 @@ local T = require("harness")
 local WATCHER = 3254
 
 -- journal: entries the Pet Journal lists, {petID, speciesID, name}.
+-- ownedIDs: every owned petID, including ones the journal leaves out.
 -- WATCHER can always be looked up by species, as in the game.
-local function Setup(journal, showNotCollected)
+local function Setup(journal, showNotCollected, ownedIDs)
     local w = T.NewWorld()
     w.env.FitterSaved = {}
     w.env.FitterCharacterSaved = {}
@@ -16,7 +17,10 @@ local function Setup(journal, showNotCollected)
             local pet = journal[index]
             return pet[1], pet[2], pet[1] ~= nil, nil, 1, false, false, pet[3], 1, 8
         end,
-        GetPetInfoByPetID = function() return nil, nil, nil, nil, nil, 77 end,
+        GetOwnedPetIDs = function() return ownedIDs or {} end,
+        GetPetInfoByPetID = function()
+            return WATCHER, nil, 1, 0, 0, 77, false, "Watcher of the Huntress", 133247, 3
+        end,
         GetPetInfoBySpeciesID = function(speciesID)
             if speciesID ~= WATCHER then return nil end
             return "Watcher of the Huntress", 133247, 3, 185621, "Trading Post", "",
@@ -84,6 +88,29 @@ end)
 T.test("does not show an owned but unsummonable pet as uncollected", function()
     local found = Setup({{"Pet-Restricted", WATCHER, "Watcher of the Huntress"}}, true)()
     T.eq(#found, 0)
+end)
+
+T.test("shows owned pets the journal leaves out", function()
+    for _, showNotCollected in ipairs({false, true}) do
+        local found = Setup({}, showNotCollected, {"Pet-1"})()
+        T.eq(#found, 1)
+        T.eq(found[1].petGUID, "Pet-1")
+        T.eq(found[1].isCollected, true)
+        T.eq(found[1].name, "Watcher of the Huntress")
+        T.eq(found[1].icon, 133247)
+        T.eq(found[1].petType, 3)
+        T.eq(found[1].displayID, 77)
+    end
+end)
+
+T.test("does not repeat an owned pet the journal lists", function()
+    local Refresh, s = Setup({{"Pet-1", WATCHER, "Watcher of the Huntress"}}, true, {"Pet-1"})
+    s.petHideDuplicateNames = false
+    T.eq(#Refresh(), 1)
+end)
+
+T.test("hides unlisted owned pets that cannot be summoned", function()
+    T.eq(#Setup({}, true, {"Pet-Restricted"})(), 0)
 end)
 
 T.test("filters apply to unlisted pets", function()

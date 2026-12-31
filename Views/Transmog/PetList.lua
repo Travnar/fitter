@@ -45,7 +45,7 @@ function UI_Transmog:RefreshPetPaged()
         C_PetJournal.SetFilterChecked(notCollectedFilter, true)
     end
 
-    local listedSpecies = {}
+    local listedSpecies, listedPets = {}, {}
     local function AddPet(petID, speciesID, owned, customName, speciesName, icon, petType, displayID)
         -- Some account-wide pets are visible to this character but cannot
         -- actually be summoned (for example faction- or guild-restricted
@@ -105,7 +105,22 @@ function UI_Transmog:RefreshPetPaged()
         for i = 1, numPets do
             local petID, speciesID, owned, customName, _, _, _, speciesName, icon, petType = C_PetJournal.GetPetInfoByIndex(i)
             if speciesID then listedSpecies[speciesID] = true end
+            if petID then listedPets[petID] = true end
             AddPet(petID, speciesID, owned, customName, speciesName, icon, petType)
+        end
+
+        -- The journal can also leave out pets that are owned.
+        if C_PetJournal.GetOwnedPetIDs then
+            for _, petID in ipairs(C_PetJournal.GetOwnedPetIDs() or {}) do
+                if not listedPets[petID] then
+                    local speciesID, customName, _, _, _, displayID, _, speciesName, icon, petType =
+                        C_PetJournal.GetPetInfoByPetID(petID)
+                    if speciesID then
+                        listedSpecies[speciesID] = true
+                        AddPet(petID, speciesID, true, customName, speciesName, icon, petType, displayID)
+                    end
+                end
+            end
         end
 
         if s.petShowNotCollected and C_PetJournal.GetPetInfoBySpeciesID then
