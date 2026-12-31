@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.15.6] - 2026-12-31
+
+### Fixed
+- Some pets you own could be missing from the Pets page when the game's Pet Journal didn't list them. They now appear with your other collected pets and can be selected, as long as your character can summon them.
+
 ## [2.15.5] - 2026-12-29
 
 ### Fixed
